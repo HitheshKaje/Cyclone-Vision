@@ -419,70 +419,55 @@ class CloudVisionIntensityService:
             "configured_keys": [f"Key #{i+1} ({k[:6]}...{k[-4:]})" for i, k in enumerate(all_keys)]
         }
 
-    def _call_gemini_json(self, prompt: str, image_bytes: Optional[bytes] = None, mime_type: str = "image/jpeg", api_key: Optional[str] = None):
+    def _call_gemini_raw_parts(
+        self,
+        parts: list,
+        api_key: Optional[str] = None,
+        timeout: float = 7.5,
+        use_google_search: bool = False,
+        fail_fast_network: bool = True,
+    ) -> Tuple[Dict[str, Any], str, int]:
         """
-        Internal helper to call Gemini Vision / Text API with structured JSON response.
-        Enforces tight 4.0-second timeout, disables thinking tokens for 1s response,
-        detects project-wide quota limits, and falls over quickly.
+        Shared multimodal/text Gemini REST caller with multi-key rotation,
+        per-key/per-model 429 cooldowns, and thinking-budget control.
         """
         candidate_keys = self.get_candidate_keys(api_key)
         if not candidate_keys:
             raise ValueError("GEMINI_API_KEY is not set. Please set it in backend/.env")
 
         all_keys = self.get_all_keys()
-        parts = [{"text": prompt}]
+        gen_config: Dict[str, Any] = {"temperature": 0.1}
+        if not use_google_search:
+            gen_config["response_mime_type"] = "application/json"
 
-        if image_bytes:
-            opt_bytes, opt_mime = optimize_image_for_api(image_bytes, max_dim=800)
-            b64_image = base64.b64encode(opt_bytes).decode("utf-8")
-            parts.append({
-                "inline_data": {
-                    "mime_type": opt_mime,
-                    "data": b64_image
-                }
-            })
-
-        gen_config: Dict[str, Any] = {
-            "temperature": 0.1,
-            "response_mime_type": "application/json"
-        }
-
-        resp = None
-        used_model = None
-        used_key_num = 1
         now = time.time()
         models_tried = 0
 
         for model_name in GEMINI_MODELS:
-            # Check model-level cooldown
             if self.model_cooldowns.get(model_name, 0) > now:
                 continue
-
-            if models_tried >= 3:
-                # Cap cloud retry budget to strictly guarantee total API latency <= 15 seconds
+            if models_tried >= 4:
                 break
             models_tried += 1
 
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
-
-            # Set thinking budget only for models that explicitly support thinking configs
             model_gen_config = dict(gen_config)
-            if model_name in ("gemini-2.5-flash", "gemini-2.0-flash-thinking-exp"):
+            if any(tag in model_name for tag in ("2.5", "flash-latest", "flash-lite-latest", "thinking", "3-")):
                 model_gen_config["thinkingConfig"] = {"thinkingBudget": 0}
 
-            payload = {
+            payload: Dict[str, Any] = {
                 "contents": [{"parts": parts}],
-                "generationConfig": model_gen_config
+                "generationConfig": model_gen_config,
             }
+            if use_google_search:
+                payload["tools"] = [{"google_search": {}}]
 
-            # Try candidate keys for this model across the pool (try up to 10 healthy keys)
             keys_tried = 0
+            exhausted_429_count = 0
             for active_key in candidate_keys:
-                if keys_tried >= 10:
+                if keys_tried >= 3:
                     break
-
-                cooldown_exp = self.cooldowns.get((active_key, model_name), 0)
-                if cooldown_exp > now:
+                if self.cooldowns.get((active_key, model_name), 0) > now:
                     continue
                 keys_tried += 1
 
@@ -491,60 +476,77 @@ class CloudVisionIntensityService:
                 except ValueError:
                     key_idx = 1
                 key_label = f"Key #{key_idx} ({active_key[:8]}...{active_key[-4:]})"
-
-                headers = {
-                    "x-goog-api-key": active_key,
-                    "Content-Type": "application/json"
-                }
+                headers = {"x-goog-api-key": active_key, "Content-Type": "application/json"}
 
                 try:
-                    # Robust timeout: 7.5s maximum per multimodal request
-                    r = self.session.post(url, headers=headers, json=payload, timeout=7.5)
+                    r = self.session.post(url, headers=headers, json=payload, timeout=timeout)
+                    if r.status_code == 400 and "thinkingConfig" in model_gen_config:
+                        model_gen_config.pop("thinkingConfig", None)
+                        r = self.session.post(url, headers=headers, json=payload, timeout=timeout)
+
                     if r.status_code == 200:
-                        resp = r
-                        used_model = model_name
-                        used_key_num = key_idx
                         if active_key in all_keys:
                             self.active_key_index = all_keys.index(active_key)
                         logger.info(f"[Gemini Vision] Success with {model_name} on {key_label}")
-                        break
+                        return r.json(), model_name, key_idx
 
-                    elif r.status_code == 429:
+                    if r.status_code == 429:
+                        exhausted_429_count += 1
                         logger.warning(f"[Gemini Vision] {key_label} quota exhausted (429). Automatically switching to next key...")
                         self.cooldowns[(active_key, model_name)] = time.time() + 1800
                         if active_key in all_keys:
                             self.active_key_index = (all_keys.index(active_key) + 1) % len(all_keys)
+                        if exhausted_429_count >= 3:
+                            self.model_cooldowns[model_name] = time.time() + 180
+                            break
                         continue
 
-                    elif r.status_code in (400, 403) and ("api_key_invalid" in r.text.lower() or "api key not valid" in r.text.lower() or ("api key" in r.text.lower() and "invalid" in r.text.lower())):
+                    if r.status_code in (400, 403) and (
+                        "api_key_invalid" in r.text.lower()
+                        or "api key not valid" in r.text.lower()
+                        or ("api key" in r.text.lower() and "invalid" in r.text.lower())
+                    ):
                         logger.warning(f"[Gemini Vision] {key_label} rejected (invalid key). Switching to next key...")
                         self.invalid_keys.add(active_key)
                         if active_key in all_keys:
                             self.active_key_index = (all_keys.index(active_key) + 1) % len(all_keys)
                         continue
 
-                    elif r.status_code == 404:
+                    if r.status_code == 404:
                         self.model_cooldowns[model_name] = time.time() + 86400
                         break
-
-                    else:
-                        continue
 
                 except Exception as e:
                     err_str = str(e)
                     logger.info(f"[Gemini Vision] {model_name} request timeout/connection notice: {err_str}")
-                    # Fail fast if DNS or internet connectivity is down so we don't burn 30 retries
-                    if any(net_err in err_str for net_err in ("NameResolutionError", "getaddrinfo failed", "NewConnectionError", "Max retries exceeded")):
+                    if fail_fast_network and any(
+                        net_err in err_str
+                        for net_err in ("NameResolutionError", "getaddrinfo failed", "NewConnectionError", "Max retries exceeded")
+                    ):
                         raise RuntimeError(f"Network/DNS unreachable for Google Gemini API: {err_str}")
                     continue
 
-            if resp is not None:
-                break
+        raise RuntimeError("Cloud vision API temporarily busy or rate limited.")
 
-        if resp is None:
-            raise RuntimeError("Cloud vision API temporarily busy or rate limited.")
+    def _call_gemini_json(self, prompt: str, image_bytes: Optional[bytes] = None, mime_type: str = "image/jpeg", api_key: Optional[str] = None):
+        """
+        Internal helper to call Gemini Vision / Text API with structured JSON response.
+        Enforces tight 7.5-second timeout, disables thinking tokens for fast response,
+        detects project-wide quota limits, and falls over quickly.
+        """
+        parts: list = [{"text": prompt}]
+        if image_bytes:
+            opt_bytes, opt_mime = optimize_image_for_api(image_bytes, max_dim=800)
+            parts.append({
+                "inline_data": {
+                    "mime_type": opt_mime,
+                    "data": base64.b64encode(opt_bytes).decode("utf-8"),
+                }
+            })
 
-        data = resp.json()
+        data, used_model, used_key_num = self._call_gemini_raw_parts(
+            parts, api_key=api_key, timeout=7.5, use_google_search=False, fail_fast_network=True
+        )
         raw_text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
         if raw_text.startswith("```"):
             raw_text = re.sub(r"^```(?:json)?\n?", "", raw_text)
@@ -593,6 +595,7 @@ class CloudVisionIntensityService:
             filename=filename,
             api_keys=self.get_candidate_keys(),
             image_bytes=image_bytes,
+            gemini_caller=self._call_gemini_raw_parts,
         )
 
         if live_intel.get("temporal_status") == "HISTORICAL":
@@ -658,6 +661,7 @@ class CloudVisionIntensityService:
             "original_intensity": live_intel.get("original_intensity"),
             "verified_lat": eff_lat,
             "verified_lon": eff_lon,
+            "basin": live_intel.get("basin"),
         }
 
     def detect_with_gemini(
@@ -804,8 +808,8 @@ class CloudVisionIntensityService:
             "     * Vmax >= 64 kt -> 'SEVERE' (Tropical Cyclone)\n\n"
             "TASK 4: CYCLONE IDENTIFICATION & TEMPORAL INTELLIGENCE (DEMO vs LIVE):\n"
             "- Read the EXACT geographical eye coordinates (latitude °N, longitude °E) relative to landmarks (e.g. Puri/Odisha ~19.8°N 85.8°E, Dhamra/Odisha ~20.7°N 87.0°E, Kakinada/Yanam/Visakhapatnam AP ~16.3°N–17.7°N 82.2°E–83.5°E, Nellore/Bapatla AP ~14.5°N–15.9°N 80.1°E–81.8°E, Chennai/Puducherry ~12°N–13°N 80°E, Gujarat ~20°N–23.5°N).\n"
-            "- Only name the cyclone if clearly identifiable from visible labels, timestamps, or unmistakable features (considering recent 2025-2026 storms like 'Cyclone Arnab', 'Cyclone Murasu', 'Cyclone Akvan', 'Cyclone Montha', 'Cyclone Ditwah', 'Cyclone Senyar', 'Cyclone Shakhti' as well as 2019-2024 storms like 'Cyclone Fengal', 'Cyclone Dana', 'Cyclone Remal', 'Cyclone Biparjoy', 'Cyclone Michaung', 'Cyclone Mocha', 'Cyclone Fani', 'Cyclone Amphan', 'Cyclone Tauktae', 'Cyclone Bulbul').\n"
-            "- CRITICAL: Do NOT guess a famous older storm like 'Cyclone Fani' or 'Super Cyclone Amphan' when uncertain; if unsure, set cyclone_name = 'Unknown' and accurately report latitude, longitude, and nearest coastal region.\n"
+            "- CRITICAL BASIN MATCH: Never name a storm from the wrong ocean basin! cyclones over the Bay of Bengal (east of Tamil Nadu/Andhra/Odisha/Sri Lanka, lon >= 79°E) include Arnab (2026), Murasu (2026), Akvan (2026), Montha (2025), Ditwah (2025), Fengal (2024), Dana (2024), Remal (2024), Michaung (2023), Mocha (2023), Mandous (2022), Yaas (2021), Nivar (2020), Amphan (2020), Bulbul (2019), Fani (2019), Gaja (2018), Titli (2018), Vardah (2016), Hudhud (2014), Phailin (2013), Nilam (2012), Thane (2011), Jal (2010), Aila (2009), Nisha (2008), Sidr (2007). Cyclones peaking in the Arabian Sea (west of Kerala/Karnataka/Maharashtra/Gujarat, lon <= 77°E) include Biparjoy (2023), Tauktae (2021), Nisarga (2020), Maha (2019), Kyarr (2019), Vayu (2019), Ockhi (2017 — peaked west of Kerala/Lakshadweep in Arabian Sea), Gonu (2007). NEVER guess 'Cyclone Ockhi' for a mature eye positioned east of Tamil Nadu or northeast of Sri Lanka in the Bay of Bengal.\n"
+            "- Only name the cyclone if clearly identifiable from visible labels, timestamps, or unmistakable features; look carefully at coastline placement and if unsure, set cyclone_name = 'Unknown' and accurately report latitude, longitude, and nearest coastal region.\n"
             "- Determine temporal_status: 'HISTORICAL' if it occurred in past seasons, or 'ACTIVE_PRESENT' if it represents an ongoing or near-real-time active system.\n"
             "- If HISTORICAL:\n"
             "  * historical_year: (int, e.g. 2024, 2023, 2020, 2019)\n"

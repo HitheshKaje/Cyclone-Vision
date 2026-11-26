@@ -18,6 +18,7 @@ import json
 import time
 import math
 import base64
+import hashlib
 import logging
 from datetime import datetime, timedelta, timezone
 from concurrent.futures import ThreadPoolExecutor
@@ -35,8 +36,13 @@ HEADERS_BROWSER = {
 }
 
 WIKI_HEADERS = {
-    "User-Agent": "CycloSafe/2.0 (Meteorology Research Application)",
-    "Accept": "application/json"
+    "User-Agent": "CycloSafe/2.0 (https://github.com/cyclosafe/CycloSafe; meteorology@cyclosafe.org)",
+    "Accept": "application/json",
+}
+
+WIKI_IMG_HEADERS = {
+    "User-Agent": "CycloSafe/2.0 (https://github.com/cyclosafe/CycloSafe; meteorology@cyclosafe.org)",
+    "Accept": "image/*,*/*;q=0.8",
 }
 
 # Comprehensive Verified IMD / RSMC New Delhi Historical Best-Track Archive
@@ -357,6 +363,58 @@ VERIFIED_COMPLETE_TRACKS: Dict[str, Dict[str, Any]] = {
             {"step": 4, "lat": 21.6, "lng": 88.2, "timestamp": "2019-11-09T15:00Z", "date_display": "09 Nov", "time_display": "20:30 IST", "wind_kt": 65.0, "wind_kmh": 120.0, "pressure_mb": 982.0, "stage": "LANDFALL (Sagar Island, West Bengal)", "is_landfall": True},
             {"step": 5, "lat": 22.8, "lng": 90.2, "timestamp": "2019-11-10T12:00Z", "date_display": "10 Nov", "time_display": "17:30 IST", "wind_kt": 25.0, "wind_kmh": 45.0, "pressure_mb": 1002.0, "stage": "Dissipated"}
         ]
+    },
+    "HUDHUD": {
+        "cyclone_name": "Extremely Severe Cyclone Hudhud",
+        "slug": "hudhud-2014",
+        "year": 2014,
+        "season": "Post-Monsoon (Oct 2014)",
+        "basin": "Bay of Bengal",
+        "formed": "07 Oct 2014",
+        "dissipated": "14 Oct 2014",
+        "actual_landfall": "Near Visakhapatnam, Andhra Pradesh Coast (12 Oct 2014, 12:00 IST)",
+        "peak_intensity_kt": 100.0,
+        "peak_intensity_kmh": 185.0,
+        "lowest_pressure_mb": 950.0,
+        "category": "Extremely Severe Cyclonic Storm (ESCS)",
+        "category_code": "ESCS",
+        "classification": "SEVERE",
+        "dvorak_t_number": "T5.0",
+        "summary": "Extremely Severe Cyclonic Storm Hudhud crossed the Andaman Islands and strengthened to 185 km/h (100 kt, 950 hPa IMD) over the west-central Bay of Bengal before making direct landfall near Visakhapatnam on October 12, 2014.",
+        "complete_track": [
+            {"step": 1, "lat": 12.1, "lng": 93.0, "timestamp": "2014-10-08T06:00Z", "date_display": "08 Oct", "time_display": "11:30 IST", "wind_kt": 40.0, "wind_kmh": 75.0, "pressure_mb": 994.0, "stage": "Cyclonic Storm (Andaman Crossing)"},
+            {"step": 2, "lat": 13.8, "lng": 89.0, "timestamp": "2014-10-09T12:00Z", "date_display": "09 Oct", "time_display": "17:30 IST", "wind_kt": 60.0, "wind_kmh": 110.0, "pressure_mb": 984.0, "stage": "Severe Cyclonic Storm (SCS)"},
+            {"step": 3, "lat": 16.0, "lng": 85.4, "timestamp": "2014-10-11T07:30Z", "date_display": "11 Oct", "time_display": "13:00 IST", "wind_kt": 90.0, "wind_kmh": 165.0, "pressure_mb": 958.0, "stage": "Very Severe Cyclonic Storm (Deepening Eye)"},
+            {"step": 4, "lat": 17.5, "lng": 83.4, "timestamp": "2014-10-12T05:10Z", "date_display": "12 Oct", "time_display": "10:40 IST", "wind_kt": 100.0, "wind_kmh": 185.0, "pressure_mb": 950.0, "stage": "Peak Intensity Offshore Visakhapatnam"},
+            {"step": 5, "lat": 17.7, "lng": 83.3, "timestamp": "2014-10-12T06:30Z", "date_display": "12 Oct", "time_display": "12:00 IST", "wind_kt": 100.0, "wind_kmh": 185.0, "pressure_mb": 950.0, "stage": "LANDFALL (Visakhapatnam, Andhra Pradesh)", "is_landfall": True},
+            {"step": 6, "lat": 22.8, "lng": 81.8, "timestamp": "2014-10-14T06:00Z", "date_display": "14 Oct", "time_display": "11:30 IST", "wind_kt": 20.0, "wind_kmh": 35.0, "pressure_mb": 1004.0, "stage": "Dissipated (Eastern UP / Nepal)"}
+        ]
+    },
+    "PHAILIN": {
+        "cyclone_name": "Extremely Severe Cyclone Phailin",
+        "slug": "phailin-2013",
+        "year": 2013,
+        "season": "Post-Monsoon (Oct 2013)",
+        "basin": "Bay of Bengal",
+        "formed": "04 Oct 2013",
+        "dissipated": "14 Oct 2013",
+        "actual_landfall": "Near Gopalpur, Odisha Coast (12 Oct 2013, 21:00 IST)",
+        "peak_intensity_kt": 115.0,
+        "peak_intensity_kmh": 215.0,
+        "lowest_pressure_mb": 940.0,
+        "category": "Extremely Severe Cyclonic Storm (ESCS)",
+        "category_code": "ESCS",
+        "classification": "SEVERE",
+        "dvorak_t_number": "T6.0",
+        "summary": "Extremely Severe Cyclonic Storm Phailin was the most intense cyclone to strike India since the 1999 Odisha cyclone, peaking at 215 km/h (115 kt, 940 hPa IMD) before making landfall near Gopalpur, Odisha on October 12, 2013.",
+        "complete_track": [
+            {"step": 1, "lat": 12.0, "lng": 96.0, "timestamp": "2013-10-08T12:00Z", "date_display": "08 Oct", "time_display": "17:30 IST", "wind_kt": 30.0, "wind_kmh": 55.0, "pressure_mb": 998.0, "stage": "Deep Depression"},
+            {"step": 2, "lat": 14.5, "lng": 91.0, "timestamp": "2013-10-10T00:00Z", "date_display": "10 Oct", "time_display": "05:30 IST", "wind_kt": 55.0, "wind_kmh": 100.0, "pressure_mb": 986.0, "stage": "Severe Cyclonic Storm"},
+            {"step": 3, "lat": 16.5, "lng": 87.8, "timestamp": "2013-10-11T06:00Z", "date_display": "11 Oct", "time_display": "11:30 IST", "wind_kt": 115.0, "wind_kmh": 215.0, "pressure_mb": 940.0, "stage": "Peak Intensity — Extremely Severe Cyclonic Storm"},
+            {"step": 4, "lat": 18.2, "lng": 85.9, "timestamp": "2013-10-12T06:00Z", "date_display": "12 Oct", "time_display": "11:30 IST", "wind_kt": 115.0, "wind_kmh": 215.0, "pressure_mb": 940.0, "stage": "Approaching South Odisha Coast"},
+            {"step": 5, "lat": 19.2, "lng": 84.9, "timestamp": "2013-10-12T15:30Z", "date_display": "12 Oct", "time_display": "21:00 IST", "wind_kt": 110.0, "wind_kmh": 205.0, "pressure_mb": 944.0, "stage": "LANDFALL (Gopalpur, Odisha)", "is_landfall": True},
+            {"step": 6, "lat": 24.5, "lng": 85.5, "timestamp": "2013-10-14T06:00Z", "date_display": "14 Oct", "time_display": "11:30 IST", "wind_kt": 20.0, "wind_kmh": 35.0, "pressure_mb": 1002.0, "stage": "Dissipated (Bihar / Jharkhand)"}
+        ]
     }
 }
 
@@ -640,6 +698,28 @@ class LiveCycloneSearchService:
             logger.info(f"[LiveSearch] Zoom Earth lookup notice: {e}")
         return None
 
+    def _wiki_get(
+        self,
+        url: str,
+        params: Optional[Dict[str, Any]] = None,
+        is_image: bool = False,
+        timeout: float = 5.0,
+    ) -> Optional[requests.Response]:
+        """Thread-safe stateless Wikipedia/Wikimedia request with Wikimedia-compliant UA and 429 retry."""
+        hdrs = WIKI_IMG_HEADERS if is_image else WIKI_HEADERS
+        for attempt in range(2):
+            try:
+                r = requests.get(url, params=params, headers=hdrs, timeout=timeout)
+                if r.status_code == 429 and attempt == 0:
+                    time.sleep(0.45)
+                    continue
+                return r if r.ok else None
+            except Exception as e:
+                if attempt == 0:
+                    continue
+                logger.info(f"[LiveSearch] Wiki GET notice ({url}): {e}")
+        return None
+
     def _search_wikipedia_cyclone(self, storm_keyword: str, year: Optional[int] = None) -> Optional[Dict[str, Any]]:
         """
         Searches Wikipedia REST + MediaWiki API for verified cyclone details:
@@ -650,7 +730,7 @@ class LiveCycloneSearchService:
         try:
             q = f"Cyclone {storm_keyword}" + (f" {year}" if year else "")
             search_url = "https://en.wikipedia.org/w/api.php"
-            r = self.session.get(
+            r = self._wiki_get(
                 search_url,
                 params={
                     "action": "query",
@@ -659,10 +739,9 @@ class LiveCycloneSearchService:
                     "format": "json",
                     "srlimit": 5,
                 },
-                headers=WIKI_HEADERS,
-                timeout=4.5,
+                timeout=5.0,
             )
-            if not r.ok:
+            if r is None:
                 return None
             hits = r.json().get("query", {}).get("search", [])
             if not hits:
@@ -680,7 +759,7 @@ class LiveCycloneSearchService:
             if not chosen_title:
                 return None
 
-            rev_r = self.session.get(
+            rev_r = self._wiki_get(
                 search_url,
                 params={
                     "action": "query",
@@ -694,10 +773,9 @@ class LiveCycloneSearchService:
                     "titles": chosen_title,
                     "format": "json",
                 },
-                headers=WIKI_HEADERS,
-                timeout=4.5,
+                timeout=5.0,
             )
-            if not rev_r.ok:
+            if rev_r is None:
                 return None
             pages = rev_r.json().get("query", {}).get("pages", {})
             page_obj = next(iter(pages.values()), {})
@@ -709,9 +787,23 @@ class LiveCycloneSearchService:
 
             def _grab(field_names: List[str]) -> Optional[str]:
                 for fname in field_names:
-                    m = re.search(rf"\|\s*{fname}\s*=\s*([^\n|}}]+)", wikitext, re.IGNORECASE)
+                    pattern = r"\|\s*" + re.escape(fname) + r"\s*=\s*([^\n|}]+(?:\{\{[^}]+\}\}[^\n|}]*)?)"
+                    m = re.search(pattern, wikitext, re.IGNORECASE)
                     if m:
-                        val = re.sub(r"\{\{[^}]+\}\}|\[\[|\]\]|<[^>]+>", "", m.group(1)).strip()
+                        raw_val = m.group(1)
+                        # Format {{Start date|YYYY|MM|DD}} / {{End date|YYYY|MM|DD}} before stripping templates
+                        def _fmt_tpl_date(dm):
+                            try:
+                                return datetime(int(dm.group(1)), int(dm.group(2)), int(dm.group(3))).strftime("%d %b %Y")
+                            except Exception:
+                                return f"{dm.group(3)}/{dm.group(2)}/{dm.group(1)}"
+                        raw_val = re.sub(
+                            r"\{\{\s*(?:start|end)\s+date[^|]*\|(\d{4})\|(\d{1,2})\|(\d{1,2})[^}]*\}\}",
+                            _fmt_tpl_date,
+                            raw_val,
+                            flags=re.IGNORECASE,
+                        )
+                        val = re.sub(r"\{\{[^}]+\}\}|\[\[([^|\]]+\|)?([^\]]+)\]\]|<[^>]+>", lambda x: x.group(2) if x.lastindex and x.group(2) else "", raw_val).strip()
                         if val:
                             return val
                 return None
@@ -731,6 +823,7 @@ class LiveCycloneSearchService:
             formed = _grab(["formed"])
             dissipated = _grab(["dissipated"])
             areas = _grab_areas()
+            wiki_year = self._extract_storm_year(f"{formed or ''} {dissipated or ''} {chosen_title} {extract[:300]}")
 
             # Prefer official IMD Infobox block (knots + hPa) used in 2024-2026 Wikipedia articles
             wind_kt = None
@@ -777,6 +870,7 @@ class LiveCycloneSearchService:
             return {
                 "matched": True,
                 "title": chosen_title,
+                "year": wiki_year,
                 "is_completed": is_completed,
                 "formed": formed,
                 "dissipated": dissipated,
@@ -801,13 +895,14 @@ class LiveCycloneSearchService:
         basin: str,
         api_keys: List[str],
         existing_summary: str = "",
+        gemini_caller: Optional[Any] = None,
     ) -> Optional[Dict[str, Any]]:
         """
         Uses Gemini with live Google Search Grounding (tools: google_search) to check
         whether the cyclone is currently active or already completed, retrieve its original
         IMD/JTWC intensity, and extract complete track waypoints from genesis to dissipation.
         """
-        if not api_keys:
+        if not api_keys and gemini_caller is None:
             return None
 
         today_str = datetime.utcnow().strftime("%d %B %Y")
@@ -841,20 +936,59 @@ class LiveCycloneSearchService:
             "}"
         )
 
-        # Try models supporting google_search grounding
+        def _parse_grounding_body(body: Dict[str, Any], grounded_flag: bool) -> Optional[Dict[str, Any]]:
+            cand = (body.get("candidates") or [{}])[0]
+            raw_text = cand.get("content", {}).get("parts", [{}])[0].get("text", "").strip()
+            if not raw_text:
+                return None
+            m_json = re.search(r"\{[\s\S]*\}", raw_text)
+            if not m_json:
+                return None
+            parsed_res = json.loads(m_json.group(0))
+            sources = []
+            gm = cand.get("groundingMetadata") or {}
+            for chunk in gm.get("groundingChunks") or []:
+                web = chunk.get("web") or {}
+                if web.get("uri"):
+                    sources.append({
+                        "name": web.get("title") or "Google Search Grounded Source",
+                        "url": web.get("uri"),
+                    })
+            parsed_res["grounding_sources"] = sources[:4]
+            parsed_res["grounded"] = grounded_flag
+            return parsed_res
+
+        if gemini_caller is not None:
+            for use_grounding in (True, False):
+                try:
+                    body, _, _ = gemini_caller(
+                        [{"text": prompt}], timeout=7.5, use_google_search=use_grounding, fail_fast_network=False
+                    )
+                    res = _parse_grounding_body(body, use_grounding)
+                    if res is not None:
+                        return res
+                except Exception as e:
+                    logger.info(f"[LiveSearch] Shared grounding caller notice (grounding={use_grounding}): {e}")
+            return None
+
+        # Standalone fallback if called without shared caller (max 2 keys per model)
         models = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-flash-lite-latest"]
         for model_name in models:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
-            for key in api_keys[:3]:
+            for key in (api_keys or [])[:2]:
                 for use_grounding in (True, False):
+                    gen_cfg: Dict[str, Any] = {"temperature": 0.1}
+                    if any(tag in model_name for tag in ("2.5", "flash-latest", "flash-lite-latest", "3-")):
+                        gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
+                    if not use_grounding:
+                        gen_cfg["response_mime_type"] = "application/json"
+
                     payload: Dict[str, Any] = {
                         "contents": [{"parts": [{"text": prompt}]}],
-                        "generationConfig": {"temperature": 0.1},
+                        "generationConfig": gen_cfg,
                     }
                     if use_grounding:
                         payload["tools"] = [{"google_search": {}}]
-                    else:
-                        payload["generationConfig"]["response_mime_type"] = "application/json"
 
                     try:
                         r = self.session.post(
@@ -863,39 +997,937 @@ class LiveCycloneSearchService:
                             json=payload,
                             timeout=7.0,
                         )
+                        if r.status_code == 400 and "thinkingConfig" in gen_cfg:
+                            gen_cfg.pop("thinkingConfig", None)
+                            r = self.session.post(
+                                url,
+                                headers={"x-goog-api-key": key, "Content-Type": "application/json"},
+                                json=payload,
+                                timeout=7.0,
+                            )
                         if r.status_code != 200:
                             if use_grounding:
                                 continue
                             break
 
-                        body = r.json()
-                        cand = (body.get("candidates") or [{}])[0]
-                        raw_text = cand.get("content", {}).get("parts", [{}])[0].get("text", "").strip()
-                        if not raw_text:
-                            continue
-                        # Strip markdown code blocks if present
-                        m_json = re.search(r"\{[\s\S]*\}", raw_text)
-                        if not m_json:
-                            continue
-                        parsed_res = json.loads(m_json.group(0))
-
-                        # Collect grounded internet source URLs if returned
-                        sources = []
-                        gm = cand.get("groundingMetadata") or {}
-                        for chunk in gm.get("groundingChunks") or []:
-                            web = chunk.get("web") or {}
-                            if web.get("uri"):
-                                sources.append({
-                                    "name": web.get("title") or "Google Search Grounded Source",
-                                    "url": web.get("uri"),
-                                })
-
-                        parsed_res["grounding_sources"] = sources[:4]
-                        parsed_res["grounded"] = use_grounding
-                        return parsed_res
+                        res = _parse_grounding_body(r.json(), use_grounding)
+                        if res is not None:
+                            return res
                     except Exception as e:
                         logger.info(f"[LiveSearch] Gemini grounding step note ({model_name}): {e}")
                         continue
+        return None
+
+    @staticmethod
+    def _extract_storm_year(text: Optional[str]) -> Optional[int]:
+        if not text:
+            return None
+        cleaned = re.sub(r"\b(?:since|before|after|until)\s+(?:the\s+)?(?:19|20)\d{2}\b", "", str(text), flags=re.IGNORECASE)
+        m = re.search(r"\b(20\d{2}|19\d{2})\b", cleaned)
+        return int(m.group(1)) if m else None
+
+    @staticmethod
+    def _encode_jpeg_bytes(img_bgr: np.ndarray, max_dim: int = 520) -> Optional[bytes]:
+        if img_bgr is None or img_bgr.size == 0:
+            return None
+        h, w = img_bgr.shape[:2]
+        if max(h, w) > max_dim:
+            scale = max_dim / float(max(h, w))
+            img_bgr = cv2.resize(img_bgr, (max(1, int(w * scale)), max(1, int(h * scale))), interpolation=cv2.INTER_AREA)
+        ok, enc = cv2.imencode(".jpg", img_bgr, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
+        return enc.tobytes() if ok else None
+
+    def _download_and_index_ref(self, url: str) -> Optional[Dict[str, Any]]:
+        """Downloads a reference satellite thumbnail and indexes ORB keypoints in memory (1-hr TTL)."""
+        cached = self._ref_image_cache.get(url)
+        if cached and (time.time() - cached.get("_ts", 0) < 3600):
+            return cached
+        try:
+            r = self._wiki_get(url, is_image=True, timeout=5.0)
+            if r is None or not r.content:
+                return None
+            arr = np.frombuffer(r.content, np.uint8)
+            img_bgr = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+            if img_bgr is None:
+                return None
+            h, w = img_bgr.shape[:2]
+            if max(h, w) > 520:
+                scale = 520.0 / float(max(h, w))
+                img_bgr = cv2.resize(img_bgr, (max(1, int(w * scale)), max(1, int(h * scale))), interpolation=cv2.INTER_AREA)
+            jpeg_bytes = self._encode_jpeg_bytes(img_bgr, max_dim=520)
+            orb = cv2.ORB_create(1000)
+            kp, des = orb.detectAndCompute(img_bgr, None)
+            entry = {
+                "url": url,
+                "img_bytes": jpeg_bytes or r.content,
+                "kp": kp,
+                "des": des,
+                "_ts": time.time(),
+            }
+            self._ref_image_cache[url] = entry
+            return entry
+        except Exception as e:
+            logger.info(f"[LiveSearch] Ref image index note ({url}): {e}")
+            return None
+
+    @staticmethod
+    def _infer_primary_basin(extract: str, default_basin: str = "Bay of Bengal") -> str:
+        low_ext = (extract or "").lower()
+        # Look for explicit phrasing indicating where the storm peaked/existed
+        m_in = re.search(r"\b(?:in|within|over|across)\s+the\s+(arabian\s+sea|bay\s+of\s+bengal)\b", low_ext)
+        if m_in:
+            return "Arabian Sea" if "arabian" in m_in.group(1) else "Bay of Bengal"
+        has_as = "arabian sea" in low_ext
+        has_bob = "bay of bengal" in low_ext
+        if has_as and not has_bob:
+            return "Arabian Sea"
+        if has_bob and not has_as:
+            return "Bay of Bengal"
+        return default_basin
+
+    def _fetch_commons_thumbs(self, ck: str, search_q: str, limit: int = 8) -> List[str]:
+        """Fetches dated Wikimedia Commons cyclone satellite thumbnails filtered by cyclone relevance."""
+        month_map = {
+            "jan": "01", "feb": "02", "mar": "03", "apr": "04", "may": "05", "jun": "06",
+            "jul": "07", "aug": "08", "sep": "09", "oct": "10", "nov": "11", "dec": "12",
+        }
+        dated_items: List[Tuple[str, str]] = []
+        other_urls: List[str] = []
+        try:
+            r = self._wiki_get(
+                "https://commons.wikimedia.org/w/api.php",
+                params={
+                    "action": "query",
+                    "generator": "search",
+                    "gsrnamespace": 6,
+                    "gsrsearch": search_q,
+                    "gsrlimit": 20,
+                    "prop": "imageinfo",
+                    "iiprop": "url|mime",
+                    "iiurlwidth": 500,
+                    "format": "json",
+                },
+                timeout=5.0,
+            )
+            if r is None:
+                return []
+            skip_words = (
+                ".svg", "track", "path", "outlook", "rainfall", "damage", "map",
+                "before", "after", "flood", "relief", "tree", "road", "memorial", "statue",
+            )
+            for pg in r.json().get("query", {}).get("pages", {}).values():
+                ftitle = (pg.get("title") or "").lower()
+                if any(skip in ftitle for skip in skip_words):
+                    continue
+                ii = (pg.get("imageinfo") or [{}])[0]
+                t_url = ii.get("thumburl") or ii.get("url")
+                if not t_url:
+                    continue
+                base_u = t_url.split("?", 1)[0]
+                if base_u.lower().endswith(".svg"):
+                    continue
+                dm1 = re.search(r"(\d{4})-(\d{2})-(\d{2})(?:\s*(\d{4}))?", ftitle)
+                dm2 = re.search(r"(\d{4})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+(\d{1,2})(?:\s*(\d{4}))?", ftitle)
+                if dm1:
+                    ts_key = f"{dm1.group(1)}-{dm1.group(2)}-{dm1.group(3)} {dm1.group(4) or '0000'}"
+                    dated_items.append((ts_key, base_u))
+                elif dm2:
+                    mm = month_map.get(dm2.group(2), "01")
+                    dd = dm2.group(3).zfill(2)
+                    ts_key = f"{dm2.group(1)}-{mm}-{dd} {dm2.group(4) or '0000'}"
+                    dated_items.append((ts_key, base_u))
+                else:
+                    other_urls.append(base_u)
+        except Exception:
+            pass
+        dated_sorted = [u for _, u in sorted(dated_items, key=lambda x: x[0], reverse=True)]
+        return list(dict.fromkeys(dated_sorted + other_urls))[:limit]
+
+    def _get_live_season_catalog(self) -> List[Dict[str, Any]]:
+        """
+        Dynamically discovers North Indian Ocean cyclones across ALL seasons (2000-2026) from Wikipedia,
+        enriches with landmark cyclones, batch-fetches Wikipedia thumbnails, and attaches
+        supplemental Wikimedia Commons satellite captures for key visual matching.
+        """
+        cached = self._catalog_cache.get("nio_catalog")
+        if cached and (time.time() - cached.get("_ts", 0) < 3600) and cached.get("items"):
+            return cached["items"]
+
+        cur_year = max(2026, datetime.utcnow().year)
+        season_years = list(range(cur_year, 1999, -1))
+        discovered: List[Tuple[str, Optional[int]]] = []
+
+        def _fetch_season_links(yr: int) -> List[Tuple[str, int]]:
+            out = []
+            try:
+                r = self._wiki_get(
+                    "https://en.wikipedia.org/w/api.php",
+                    params={
+                        "action": "parse",
+                        "page": f"{yr} North Indian Ocean cyclone season",
+                        "prop": "links",
+                        "format": "json",
+                    },
+                    timeout=5.0,
+                )
+                if r is None:
+                    return out
+                for lnk in r.json().get("parse", {}).get("links", []):
+                    t = lnk.get("*", "")
+                    if not t or any(b in t.lower() for b in ("season", "list of", "names", "effects")):
+                        continue
+                    if re.search(r"\bCyclon(?:e|ic Storm)\s+[A-Z][a-zA-Z]{2,}", t):
+                        out.append((t, yr))
+            except Exception:
+                pass
+            return out
+
+        with ThreadPoolExecutor(max_workers=10) as pool:
+            for res_list in pool.map(_fetch_season_links, season_years):
+                discovered.extend(res_list)
+
+        landmark_titles = [
+            "Cyclone Arnab", "Cyclone Murasu", "Cyclone Akvan",
+            "Cyclone Montha", "Cyclone Ditwah", "Cyclone Senyar", "Cyclone Shakhti",
+            "Cyclone Fengal", "Cyclone Dana", "Cyclone Asna", "Cyclone Remal",
+            "Cyclone Michaung", "Cyclone Tej", "Cyclone Hamoon", "Cyclone Midhili",
+            "Cyclone Biparjoy", "Cyclone Mocha", "Cyclone Mandous", "Cyclone Sitrang",
+            "Cyclone Asani", "Cyclone Gulab", "Cyclone Shaheen", "Cyclone Yaas",
+            "Cyclone Tauktae", "Cyclone Nivar", "Cyclone Burevi", "Cyclone Amphan",
+            "Cyclone Nisarga", "Cyclone Bulbul", "Cyclone Maha", "Cyclone Kyarr",
+            "Cyclone Vayu", "Cyclone Fani", "Cyclone Gaja", "Cyclone Titli",
+            "Cyclone Ockhi", "Cyclone Vardah", "Cyclone Hudhud", "Cyclone Phailin",
+            "Cyclone Nilam", "Cyclone Thane", "Cyclone Jal", "Cyclone Laila",
+            "Cyclone Aila", "Cyclone Nisha", "Cyclone Nargis", "Cyclone Sidr", "Cyclone Gonu",
+        ]
+
+        title_to_season: Dict[str, Optional[int]] = {}
+        ordered_titles: List[str] = []
+        for t, sy in discovered:
+            if t not in title_to_season:
+                title_to_season[t] = sy
+                ordered_titles.append(t)
+        for t in landmark_titles:
+            if t not in title_to_season:
+                title_to_season[t] = VERIFIED_COMPLETE_TRACKS.get(self._clean_storm_keyword(t).upper(), {}).get("year")
+                ordered_titles.append(t)
+
+        # Batch fetch pageimages + extracts from Wikipedia (15 titles per call with exlimit/pilimit=max)
+        chunks = [ordered_titles[i:i + 15] for i in range(0, len(ordered_titles), 15)]
+
+        def _fetch_wiki_batch(titles_chunk: List[str]) -> Dict[str, Dict[str, Any]]:
+            res_map: Dict[str, Dict[str, Any]] = {}
+            try:
+                r = self._wiki_get(
+                    "https://en.wikipedia.org/w/api.php",
+                    params={
+                        "action": "query",
+                        "prop": "pageimages|extracts",
+                        "exintro": 1,
+                        "explaintext": 1,
+                        "exsentences": 2,
+                        "exlimit": "max",
+                        "pithumbsize": 500,
+                        "piprop": "thumbnail",
+                        "pilimit": "max",
+                        "redirects": 1,
+                        "titles": "|".join(titles_chunk),
+                        "format": "json",
+                    },
+                    timeout=5.5,
+                )
+                if r is None:
+                    return res_map
+                q = r.json().get("query", {})
+                norm_map = {n["from"]: n["to"] for n in q.get("normalized", [])}
+                red_map = {rd["from"]: rd["to"] for rd in q.get("redirects", [])}
+                pages_by_title = {}
+                for pg in q.get("pages", {}).values():
+                    if pg.get("title"):
+                        pages_by_title[pg["title"]] = pg
+                for req_t in titles_chunk:
+                    cur_t = red_map.get(norm_map.get(req_t, req_t), norm_map.get(req_t, req_t))
+                    pg = pages_by_title.get(cur_t) or pages_by_title.get(req_t)
+                    if pg and not pg.get("missing"):
+                        res_map[req_t] = pg
+            except Exception:
+                pass
+            return res_map
+
+        # Identify supplemental Commons satellite queries for recent 2026 storms + verified historical benchmarks
+        commons_targets: List[Tuple[str, str]] = [
+            ("ARNAB", "Cyclone Arnab 2026"),
+            ("MURASU", "Cyclone Murasu 2026"),
+            ("AKVAN", "Cyclone Akvan 2026"),
+            ("FANI", "Cyclone Fani 2019"),
+            ("HUDHUD", "Cyclone Hudhud 2014"),
+            ("PHAILIN", "Cyclone Phailin 2013"),
+            ("AMPHAN", "Cyclone Amphan 2020"),
+            ("MOCHA", "Cyclone Mocha 2023"),
+            ("BIPARJOY", "Cyclone Biparjoy 2023"),
+            ("TAUKTAE", "Cyclone Tauktae 2021"),
+            ("DANA", "Cyclone Dana 2024"),
+            ("REMAL", "Cyclone Remal 2024"),
+        ]
+        seen_ck = {k for k, _ in commons_targets}
+        for t, sy in discovered:
+            if sy == cur_year:
+                ck = self._clean_storm_keyword(t).upper()
+                if ck and ck not in seen_ck:
+                    commons_targets.append((ck, f"Cyclone {ck.title()} {sy}"))
+                    seen_ck.add(ck)
+
+        wiki_pages_all: Dict[str, Dict[str, Any]] = {}
+        commons_extras: Dict[str, List[str]] = {}
+        with ThreadPoolExecutor(max_workers=10) as pool:
+            batch_futs = [pool.submit(_fetch_wiki_batch, ch) for ch in chunks]
+            comm_futs = [(ct[0], pool.submit(self._fetch_commons_thumbs, ct[0], ct[1], 8)) for ct in commons_targets[:15]]
+            for bf in batch_futs:
+                wiki_pages_all.update(bf.result())
+            for ck_k, fut in comm_futs:
+                u_list = fut.result()
+                if u_list:
+                    commons_extras[ck_k] = u_list
+
+        catalog_by_kw: Dict[str, Dict[str, Any]] = {}
+        for req_t in ordered_titles:
+            kw_clean = self._clean_storm_keyword(req_t).upper()
+            if not kw_clean or len(kw_clean) < 3:
+                continue
+            pg = wiki_pages_all.get(req_t) or {}
+            canon_title = pg.get("title") or req_t
+            extract = (pg.get("extract") or "").strip()
+            low_canon = canon_title.lower()
+            low_ext = extract.lower()
+            if any(b in low_canon for b in ("cyclone season", "formation alert", "list of")):
+                continue
+            if any(nb in low_ext for nb in ("south-west indian ocean", "australian region", "atlantic", "pacific")) and "north indian ocean" not in low_ext and "bay of bengal" not in low_ext and "arabian sea" not in low_ext:
+                continue
+            thumb = (pg.get("thumbnail") or {}).get("source")
+            reg = VERIFIED_COMPLETE_TRACKS.get(kw_clean, {})
+            year = reg.get("year") or title_to_season.get(req_t) or self._extract_storm_year(extract)
+            basin = reg.get("basin") or self._infer_primary_basin(extract, "Bay of Bengal")
+            thumb_urls: List[str] = []
+            seen_bases = set()
+
+            def _push_thumb(raw_u: Optional[str]) -> None:
+                if not raw_u:
+                    return
+                base_u = raw_u.split("?", 1)[0]
+                if base_u.lower().endswith(".svg") or base_u in seen_bases:
+                    return
+                seen_bases.add(base_u)
+                thumb_urls.append(base_u)
+
+            _push_thumb(thumb)
+            for cu in commons_extras.get(kw_clean, []):
+                _push_thumb(cu)
+
+            if kw_clean not in catalog_by_kw:
+                catalog_by_kw[kw_clean] = {
+                    "keyword": kw_clean,
+                    "title": canon_title,
+                    "year": year,
+                    "basin": basin,
+                    "thumb_urls": thumb_urls,
+                    "extract": extract,
+                }
+            else:
+                existing_bases = {u.split("?", 1)[0] for u in catalog_by_kw[kw_clean]["thumb_urls"]}
+                for u in thumb_urls:
+                    if u.split("?", 1)[0] not in existing_bases:
+                        catalog_by_kw[kw_clean]["thumb_urls"].append(u)
+                        existing_bases.add(u.split("?", 1)[0])
+
+        items = list(catalog_by_kw.values())
+        if len(items) >= 5 and any(it["thumb_urls"] for it in items):
+            self._catalog_cache["nio_catalog"] = {"items": items, "_ts": time.time()}
+        return items
+
+    @staticmethod
+    def _prepare_query_orb_features(image_bytes: bytes) -> List[Tuple[Any, Any]]:
+        """Extracts ORB features across full image, foreground-trimmed frame, and central crop."""
+        arr = np.frombuffer(image_bytes, np.uint8)
+        img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+        if img is None:
+            return []
+
+        orb = cv2.ORB_create(1000)
+        views: List[np.ndarray] = []
+
+        def _resize_cap(mat: np.ndarray, cap: int = 640) -> np.ndarray:
+            hh, ww = mat.shape[:2]
+            if max(hh, ww) > cap:
+                sc = cap / float(max(hh, ww))
+                return cv2.resize(mat, (max(1, int(ww * sc)), max(1, int(hh * sc))), interpolation=cv2.INTER_AREA)
+            return mat
+
+        views.append(_resize_cap(img, 640))
+
+        # Trim uniform dark margins (handles screenshots / padded MODIS/VIIRS views)
+        fg_mask = np.any(img > 22, axis=2)
+        ys, xs = np.where(fg_mask)
+        if len(ys) > 0 and len(xs) > 0:
+            y0, y1 = int(ys.min()), int(ys.max()) + 1
+            x0, x1 = int(xs.min()), int(xs.max()) + 1
+            h_img, w_img = img.shape[:2]
+            if (x1 - x0) > 60 and (y1 - y0) > 60 and ((x1 - x0) * (y1 - y0) < 0.92 * h_img * w_img):
+                views.append(_resize_cap(img[y0:y1, x0:x1], 640))
+
+        # Central 65% crop for wide-vs-zoomed comparisons
+        h_img, w_img = img.shape[:2]
+        if min(h_img, w_img) >= 120:
+            cy0, cy1 = int(h_img * 0.175), int(h_img * 0.825)
+            cx0, cx1 = int(w_img * 0.175), int(w_img * 0.825)
+            views.append(_resize_cap(img[cy0:cy1, cx0:cx1], 520))
+
+        features: List[Tuple[Any, Any]] = []
+        for v in views:
+            kp, des = orb.detectAndCompute(v, None)
+            if des is not None and len(des) >= 10:
+                features.append((kp, des))
+        return features
+
+    def _score_orb_urls(
+        self,
+        q_feats: List[Tuple[Any, Any]],
+        url_pairs: List[Tuple[str, Dict[str, Any]]],
+    ) -> Tuple[Optional[Dict[str, Any]], List[Dict[str, Any]]]:
+        """Downloads missing ref thumbnails in parallel and scores ORB + RANSAC homography against query features."""
+        if not q_feats or not url_pairs:
+            return None, []
+
+        missing_urls = list(dict.fromkeys(
+            u for u, _ in url_pairs
+            if not (self._ref_image_cache.get(u) and (time.time() - self._ref_image_cache[u].get("_ts", 0) < 3600))
+        ))
+        if missing_urls:
+            with ThreadPoolExecutor(max_workers=8) as pool:
+                list(pool.map(self._download_and_index_ref, missing_urls))
+
+        bf = cv2.BFMatcher(cv2.NORM_HAMMING)
+        storm_best: Dict[str, Dict[str, Any]] = {}
+
+        for u, it in url_pairs:
+            ref = self._ref_image_cache.get(u)
+            if not ref or ref.get("des") is None or len(ref["des"]) < 10:
+                continue
+            kp2, des2 = ref["kp"], ref["des"]
+            best_inl = 0
+            best_good = 0
+            for kp1, des1 in q_feats:
+                try:
+                    matches = bf.knnMatch(des1, des2, k=2)
+                except Exception:
+                    continue
+                good = [m_n[0] for m_n in matches if len(m_n) == 2 and m_n[0].distance < 0.72 * m_n[1].distance]
+                if len(good) < 10:
+                    continue
+                src_pts = np.float32([kp1[m.queryIdx].pt for m in good]).reshape(-1, 1, 2)
+                dst_pts = np.float32([kp2[m.trainIdx].pt for m in good]).reshape(-1, 1, 2)
+                M, mask = cv2.findHomography(src_pts, dst_pts, cv2.RANSAC, 5.0)
+                if M is None or mask is None:
+                    continue
+                det = abs(float(np.linalg.det(M[:2, :2])))
+                if not (0.06 <= det <= 16.0):
+                    continue
+                inl = int(mask.sum())
+                if inl > best_inl or (inl == best_inl and len(good) > best_good):
+                    best_inl = inl
+                    best_good = len(good)
+
+            kw_k = it["keyword"]
+            prev = storm_best.get(kw_k)
+            if not prev or best_inl > prev["inliers"] or (best_inl == prev["inliers"] and best_good > prev["good"]):
+                storm_best[kw_k] = {
+                    "keyword": kw_k,
+                    "year": it.get("year"),
+                    "title": it.get("title"),
+                    "inliers": best_inl,
+                    "good": best_good,
+                    "best_url": u,
+                }
+
+        ranked = sorted(storm_best.values(), key=lambda x: (x["inliers"], x["good"]), reverse=True)
+        if not ranked:
+            return None, []
+
+        top = ranked[0]
+        runner_inl = ranked[1]["inliers"] if len(ranked) > 1 else 0
+        if top["inliers"] >= 22 and (
+            runner_inl == 0
+            or (top["inliers"] - runner_inl) >= 6
+            or top["inliers"] >= 1.6 * runner_inl
+        ):
+            return {**top, "method": "visual_orb_ransac", "confidence": 0.99}, ranked
+        return None, ranked
+
+    def _match_image_visually(
+        self,
+        image_bytes: bytes,
+        catalog: List[Dict[str, Any]],
+        candidate_hints: Optional[List[str]] = None,
+        q_feats: Optional[List[Tuple[Any, Any]]] = None,
+    ) -> Tuple[Optional[Dict[str, Any]], List[Dict[str, Any]]]:
+        """
+        Matches uploaded satellite image against live reference thumbnails via ORB + RANSAC homography.
+        Returns (unambiguous_strong_match_or_None, sorted_per_storm_orb_scores).
+        """
+        if q_feats is None:
+            q_feats = self._prepare_query_orb_features(image_bytes)
+        if not q_feats or not catalog:
+            return None, []
+
+        hints_up = {h.upper() for h in (candidate_hints or []) if h}
+        cur_year = max(2026, datetime.utcnow().year)
+
+        seen_urls = set()
+        url_pairs: List[Tuple[str, Dict[str, Any]]] = []
+
+        # Prioritize hints, recent 2025-2026 seasons, VERIFIED_COMPLETE_TRACKS, then rest
+        def _cat_priority(it: Dict[str, Any]) -> Tuple[int, int, int]:
+            yr = int(it.get("year") or 2000)
+            is_hint = 0 if it["keyword"] in hints_up else 1
+            is_recent = 0 if yr >= (cur_year - 1) else (1 if it["keyword"] in VERIFIED_COMPLETE_TRACKS else 2)
+            return (is_hint, is_recent, -yr)
+
+        sorted_cat = sorted(catalog, key=_cat_priority)
+        # Pass 1: Primary Wikipedia infobox image for top 45 recent/verified/landmark storms
+        for it in sorted_cat[:48]:
+            thumbs = it.get("thumb_urls") or []
+            if thumbs and thumbs[0] not in seen_urls:
+                seen_urls.add(thumbs[0])
+                url_pairs.append((thumbs[0], it))
+
+        # Pass 2: Round-robin extra captures for 2025-2026 & verified historical benchmarks
+        pass2_storms = [
+            it for it in sorted_cat
+            if int(it.get("year") or 0) >= (cur_year - 1)
+            or it["keyword"] in VERIFIED_COMPLETE_TRACKS
+            or it["keyword"] in hints_up
+        ]
+        for depth_idx in range(1, 8):
+            if len(url_pairs) >= 92:
+                break
+            for it in pass2_storms:
+                yr_val = int(it.get("year") or 0)
+                is_core = (yr_val >= (cur_year - 1) or it["keyword"] in ("FANI", "ARNAB", "MURASU", "AKVAN") or it["keyword"] in hints_up)
+                if not is_core and depth_idx >= 5:
+                    continue
+                thumbs = it.get("thumb_urls") or []
+                if depth_idx < len(thumbs):
+                    u = thumbs[depth_idx]
+                    if u not in seen_urls:
+                        seen_urls.add(u)
+                        url_pairs.append((u, it))
+                        if len(url_pairs) >= 92:
+                            break
+
+        return self._score_orb_urls(q_feats, url_pairs)
+
+    def _select_candidate_storms_for_vision(
+        self,
+        catalog: List[Dict[str, Any]],
+        orb_scores: List[Dict[str, Any]],
+        lat: Optional[float],
+        lon: Optional[float],
+        basin: str,
+        parsed_gemini: Dict[str, Any],
+        filename: Optional[str],
+        extra_candidates: Optional[List[str]] = None,
+    ) -> List[Dict[str, Any]]:
+        """Selects top same-basin candidate storms with reference imagery for side-by-side Gemini comparison."""
+        cat_map = {it["keyword"]: it for it in catalog if it.get("thumb_urls")}
+        orb_map = {s["keyword"]: s for s in orb_scores}
+        selected_kws: List[str] = []
+
+        basin_norm = "arabian sea" if "arabian" in (basin or "").lower() else "bay of bengal"
+        strong_bob = basin_norm == "bay of bengal" and lon is not None and lon >= 79.0 and (lat is None or lat >= 6.0)
+        strong_as = basin_norm == "arabian sea" and lon is not None and lon <= 76.5
+
+        def _basin_compatible(it: Dict[str, Any]) -> bool:
+            it_basin = (it.get("basin") or "Bay of Bengal").lower()
+            if strong_bob and "arabian" in it_basin:
+                return False
+            if strong_as and "bengal" in it_basin:
+                return False
+            return True
+
+        def _add_kw(k: str, check_basin: bool = True) -> None:
+            ku = k.upper()
+            if ku in cat_map and ku not in selected_kws:
+                if not check_basin or _basin_compatible(cat_map[ku]):
+                    selected_kws.append(ku)
+
+        # 1. Partial ORB hits
+        for s in orb_scores[:2]:
+            if s.get("inliers", 0) >= 5:
+                _add_kw(s["keyword"])
+
+        # 2. Explicit storm keyword in filename
+        if filename:
+            fn_clean = re.sub(r"[^a-zA-Z]+", " ", os.path.splitext(filename)[0]).upper()
+            for kw_k in cat_map:
+                if len(kw_k) >= 4 and re.search(rf"\b{re.escape(kw_k)}\b", fn_clean):
+                    _add_kw(kw_k, check_basin=False)
+
+        # 3. Regional/Gemini multi-candidate suggestions (only compatible basin!)
+        for ek in (extra_candidates or []):
+            _add_kw(ek)
+
+        # 4. Gemini's initial guess (filtered for compatible basin)
+        g_kw = self._clean_storm_keyword(parsed_gemini.get("cyclone_name")).upper()
+        if g_kw:
+            _add_kw(g_kw)
+
+        # 5. Same-basin recent 2025-2026 storms (newest first)
+        recent_items = sorted(
+            [it for it in cat_map.values() if (it.get("year") or 0) >= 2025 and _basin_compatible(it)],
+            key=lambda it: (
+                0 if basin_norm in (it.get("basin") or "").lower() else 1,
+                -(it.get("year") or 0),
+                0 if it["keyword"] in ("ARNAB", "MURASU", "AKVAN") else 1,
+            ),
+        )
+        for it in recent_items:
+            _add_kw(it["keyword"])
+            if len(selected_kws) >= 5:
+                break
+
+        # 6. Spatially closest known track in VERIFIED_COMPLETE_TRACKS
+        if lat is not None and lon is not None:
+            dist_list = []
+            for k_reg, v_reg in VERIFIED_COMPLETE_TRACKS.items():
+                if k_reg not in cat_map or not _basin_compatible(cat_map[k_reg]):
+                    continue
+                wps = v_reg.get("complete_track") or []
+                if wps:
+                    min_d = min(_haversine_km(lat, lon, wp["lat"], wp["lng"]) for wp in wps)
+                    dist_list.append((min_d, -(v_reg.get("year") or 2000), k_reg))
+            for _, _, k_reg in sorted(dist_list):
+                _add_kw(k_reg)
+                if len(selected_kws) >= 8:
+                    break
+
+        selected: List[Dict[str, Any]] = []
+        urls_to_fetch: List[str] = []
+        for kw_k in selected_kws[:8]:
+            it = cat_map[kw_k]
+            best_ref_url = (orb_map.get(kw_k) or {}).get("best_url") or it["thumb_urls"][0]
+            if not (self._ref_image_cache.get(best_ref_url) and (time.time() - self._ref_image_cache[best_ref_url].get("_ts", 0) < 3600)):
+                urls_to_fetch.append(best_ref_url)
+            selected.append({**it, "_chosen_ref_url": best_ref_url})
+
+        if urls_to_fetch:
+            with ThreadPoolExecutor(max_workers=6) as pool:
+                list(pool.map(self._download_and_index_ref, urls_to_fetch))
+
+        return [
+            {**cand, "ref_bytes": (self._ref_image_cache.get(cand["_chosen_ref_url"]) or {}).get("img_bytes")}
+            for cand in selected
+            if (self._ref_image_cache.get(cand["_chosen_ref_url"]) or {}).get("img_bytes")
+        ]
+
+    def _verify_storm_with_gemini_refs(
+        self,
+        image_bytes: bytes,
+        candidates: List[Dict[str, Any]],
+        lat: Optional[float],
+        lon: Optional[float],
+        basin: str,
+        gemini_guess: str,
+        api_keys: List[str],
+        gemini_caller: Optional[Any] = None,
+    ) -> Optional[Dict[str, Any]]:
+        """
+        Compares uploaded Image 0 side-by-side against labeled Wikipedia/Commons reference
+        satellite photos via Gemini Flash (thinkingBudget=0) to identify exact cyclone identity.
+        """
+        if (not api_keys and gemini_caller is None) or not candidates:
+            return None
+
+        arr = np.frombuffer(image_bytes, np.uint8)
+        q_bgr = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+        q_jpg = self._encode_jpeg_bytes(q_bgr, max_dim=512) if q_bgr is not None else image_bytes
+        if not q_jpg:
+            return None
+
+        cand_desc = "\n".join(
+            f"- Image {i + 1}: keyword='{c['keyword']}', name='{c['title']}', year={c.get('year') or 'Unknown'}, basin='{c.get('basin')}'"
+            for i, c in enumerate(candidates)
+        )
+        prompt = (
+            "You are a forensic satellite meteorologist identifying which exact real-world tropical cyclone appears in Image 0.\n\n"
+            f"Image 0 metadata context: detected near {lat}°N, {lon}°E ({basin}); initial unverified guess: '{gemini_guess}'.\n"
+            "Below Image 0 are labeled historical/recent satellite reference images:\n"
+            f"{cand_desc}\n\n"
+            "Carefully compare Image 0 against Images 1..N:\n"
+            "1. Examine coastline geography under the cyclone center (Andhra Pradesh vs Odisha vs Tamil Nadu vs Gujarat vs Myanmar), eye size, central dense overcast (CDO) symmetry, and outer spiral feeder bands.\n"
+            "2. Check any visible timestamp, sensor style, or satellite overlay.\n"
+            "3. Two captures of the SAME cyclone may differ in satellite sensor (INSAT vs VIIRS vs MODIS), color palette (True Color vs Enhanced IR), crop framing, or by 6-24 hours along its track, while retaining consistent basin/coastal position and storm evolution.\n"
+            "4. CRITICAL: Do NOT pick an older storm merely because it has an eye in the same ocean basin. Distinct intense cyclones (like Hudhud vs Phailin vs Fani vs Amphan vs Arnab) have different cloud shapes, eye sizes, rainband curvature, and coastal positions. If NONE of Images 1..N clearly depicts the EXACT same cyclone as Image 0, you MUST set matched_keyword='NONE' and confidence=0.0.\n\n"
+            "Return ONLY valid JSON matching:\n"
+            '{"matched_keyword": "ARNAB" or "NONE", "confidence": 0.92, "reason": "1-sentence visual/spatial explanation"}'
+        )
+
+        parts: List[Dict[str, Any]] = [
+            {"text": prompt},
+            {"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(q_jpg).decode("utf-8")}},
+        ]
+        for idx, c in enumerate(candidates, start=1):
+            r_arr = np.frombuffer(c["ref_bytes"], np.uint8)
+            r_bgr = cv2.imdecode(r_arr, cv2.IMREAD_COLOR)
+            r_jpg = self._encode_jpeg_bytes(r_bgr, max_dim=320) if r_bgr is not None else c["ref_bytes"]
+            parts.append({"text": f"Reference Image {idx}: {c['title']} ({c.get('year') or ''}) [keyword={c['keyword']}]"})
+            parts.append({"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(r_jpg or c["ref_bytes"]).decode("utf-8")}})
+
+        cand_lookup = {c["keyword"].upper(): c for c in candidates}
+
+        def _parse_vis_body(body: Dict[str, Any]) -> Tuple[Optional[Dict[str, Any]], bool]:
+            raw_text = (body.get("candidates") or [{}])[0].get("content", {}).get("parts", [{}])[0].get("text", "").strip()
+            m_json = re.search(r"\{[\s\S]*\}", raw_text)
+            if not m_json:
+                return None, False
+            parsed = json.loads(m_json.group(0))
+            mk = self._clean_storm_keyword(parsed.get("matched_keyword")).upper() or str(parsed.get("matched_keyword", "")).strip().upper()
+            conf = float(parsed.get("confidence", 0.0))
+            if mk in cand_lookup and conf >= 0.80:
+                matched = cand_lookup[mk]
+                return {
+                    "keyword": mk,
+                    "year": matched.get("year"),
+                    "title": matched.get("title"),
+                    "confidence": conf,
+                    "reason": parsed.get("reason", ""),
+                    "method": "gemini_visual_comparison",
+                }, True
+            if mk == "NONE":
+                return None, True
+            return None, False
+
+        if gemini_caller is not None:
+            try:
+                body, _, _ = gemini_caller(parts, timeout=8.5, use_google_search=False, fail_fast_network=False)
+                vis_res, _ = _parse_vis_body(body)
+                return vis_res
+            except Exception as e:
+                logger.info(f"[LiveSearch] Shared visual ref comparison note: {e}")
+                return None
+
+        # Standalone fallback (max 2 keys per model so later models like flash-lite are always reached)
+        models = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-flash-lite-latest"]
+        for model_name in models:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+            for key in (api_keys or [])[:2]:
+                gen_cfg: Dict[str, Any] = {"temperature": 0.1, "response_mime_type": "application/json"}
+                if any(tag in model_name for tag in ("2.5", "flash-latest", "flash-lite-latest", "3-")):
+                    gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
+                payload = {"contents": [{"parts": parts}], "generationConfig": gen_cfg}
+                try:
+                    r = self.session.post(
+                        url,
+                        headers={"x-goog-api-key": key, "Content-Type": "application/json"},
+                        json=payload,
+                        timeout=7.5,
+                    )
+                    if r.status_code == 400 and "thinkingConfig" in gen_cfg:
+                        gen_cfg.pop("thinkingConfig", None)
+                        r = self.session.post(
+                            url,
+                            headers={"x-goog-api-key": key, "Content-Type": "application/json"},
+                            json=payload,
+                            timeout=7.5,
+                        )
+                    if not r.ok:
+                        continue
+                    vis_res, decided = _parse_vis_body(r.json())
+                    if decided:
+                        return vis_res
+                except Exception as e:
+                    logger.info(f"[LiveSearch] Multi-ref comparison note ({model_name}): {e}")
+                    continue
+        return None
+
+    def _suggest_regional_candidates(
+        self,
+        image_bytes: bytes,
+        lat: Optional[float],
+        lon: Optional[float],
+        basin: str,
+        catalog: List[Dict[str, Any]],
+        gemini_caller: Optional[Any],
+    ) -> List[str]:
+        """Suggests up to 10 real historical North Indian Ocean cyclones (2000-2026) matching coast/basin."""
+        basin_norm = "arabian sea" if "arabian" in (basin or "").lower() else "bay of bengal"
+        strong_bob = basin_norm == "bay of bengal" and lon is not None and lon >= 79.0 and (lat is None or lat >= 6.0)
+        strong_as = basin_norm == "arabian sea" and lon is not None and lon <= 76.5
+
+        cat_by_kw = {it["keyword"]: it for it in catalog}
+
+        def _basin_ok(it: Dict[str, Any]) -> bool:
+            b_low = (it.get("basin") or "Bay of Bengal").lower()
+            if strong_bob and "arabian" in b_low:
+                return False
+            if strong_as and "bengal" in b_low:
+                return False
+            return True
+
+        ranked_kws: List[str] = []
+
+        # 1. Ask Gemini Vision for top historical candidate storms in the observed coastline/basin
+        if gemini_caller is not None:
+            arr = np.frombuffer(image_bytes, np.uint8)
+            q_bgr = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+            q_jpg = self._encode_jpeg_bytes(q_bgr, max_dim=512) if q_bgr is not None else image_bytes
+            if q_jpg:
+                prompt = (
+                    f"Analyze the coastline geography, storm spiral size, and eye position near {lat}°N, {lon}°E in the {basin}.\n"
+                    "List up to 8 REAL historical North Indian Ocean cyclones (between years 2000 and 2026) that occurred in this SAME ocean basin and coastline region with similar structure.\n"
+                    "CRITICAL: Strictly stay in the observed basin (never list Arabian Sea storms like Ockhi/Biparjoy/Tauktae for a Bay of Bengal image east of Tamil Nadu/Andhra/Odisha).\n"
+                    'Return ONLY JSON: {"candidates": ["Thane", "Vardah", "Nivar", "Gaja", "Michaung", "Fengal", "Nilam", "Jal"]}'
+                )
+                parts = [
+                    {"text": prompt},
+                    {"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(q_jpg).decode("utf-8")}},
+                ]
+                try:
+                    body, _, _ = gemini_caller(parts, timeout=6.5, use_google_search=False, fail_fast_network=False)
+                    raw_text = (body.get("candidates") or [{}])[0].get("content", {}).get("parts", [{}])[0].get("text", "").strip()
+                    m_json = re.search(r"\{[\s\S]*\}", raw_text)
+                    if m_json:
+                        for item in json.loads(m_json.group(0)).get("candidates") or []:
+                            ck = self._clean_storm_keyword(item if isinstance(item, str) else (item or {}).get("name")).upper()
+                            if ck in cat_by_kw and _basin_ok(cat_by_kw[ck]) and ck not in ranked_kws:
+                                ranked_kws.append(ck)
+                except Exception as e:
+                    logger.info(f"[LiveSearch] Regional candidate brainstorm note: {e}")
+
+        # 2. Enrich with catalog extract coastal-keyword matches near detected latitude band
+        if basin_norm == "bay of bengal":
+            if lat is not None and lat < 15.0:
+                geo_terms = ("tamil nadu", "puducherry", "chennai", "cuddalore", "sri lanka", "nagapattinam", "karaikal")
+            elif lat is not None and lat < 18.5:
+                geo_terms = ("andhra", "visakhapatnam", "kakinada", "bapatla", "machilipatnam", "nellore", "ongole")
+            else:
+                geo_terms = ("odisha", "west bengal", "puri", "paradip", "gopalpur", "dhamra", "sundarbans", "bangladesh", "myanmar")
+        else:
+            geo_terms = ("gujarat", "kutch", "saurashtra", "mumbai", "maharashtra", "goa", "kerala", "lakshadweep", "oman")
+
+        for it in catalog:
+            if not _basin_ok(it) or it["keyword"] in ranked_kws:
+                continue
+            ext_low = (it.get("extract") or "").lower()
+            if any(gt in ext_low for gt in geo_terms):
+                ranked_kws.append(it["keyword"])
+                if len(ranked_kws) >= 12:
+                    break
+
+        return ranked_kws[:10]
+
+    def _identify_storm_from_image(
+        self,
+        image_bytes: bytes,
+        lat: Optional[float],
+        lon: Optional[float],
+        basin: str,
+        parsed_gemini: Dict[str, Any],
+        filename: Optional[str],
+        api_keys: Optional[List[str]],
+        gemini_caller: Optional[Any] = None,
+    ) -> Optional[Dict[str, Any]]:
+        """Identifies exact storm visually using Stage 1 catalog ORB -> Stage 2 lazy regional Commons ORB -> Gemini multi-ref comparison."""
+        catalog = self._get_live_season_catalog()
+        if not catalog:
+            return None
+
+        hints: List[str] = []
+        g_kw = self._clean_storm_keyword(parsed_gemini.get("cyclone_name")).upper()
+        if g_kw:
+            hints.append(g_kw)
+        if filename:
+            fn_clean = re.sub(r"[^a-zA-Z]+", " ", os.path.splitext(filename)[0]).upper()
+            for it in catalog:
+                if len(it["keyword"]) >= 4 and re.search(rf"\b{re.escape(it['keyword'])}\b", fn_clean):
+                    hints.append(it["keyword"])
+
+        q_feats = self._prepare_query_orb_features(image_bytes)
+        strong_orb, orb_scores = self._match_image_visually(image_bytes, catalog, candidate_hints=hints, q_feats=q_feats)
+        if strong_orb:
+            logger.info(f"[LiveSearch] Exact visual ORB match (Stage 1): {strong_orb['title']} (inliers={strong_orb['inliers']})")
+            return strong_orb
+
+        # Stage 2: Lazy Commons satellite capture expansion across regional same-basin candidates (2000-2026)
+        regional_kws = self._suggest_regional_candidates(
+            image_bytes=image_bytes,
+            lat=lat,
+            lon=lon,
+            basin=basin,
+            catalog=catalog,
+            gemini_caller=gemini_caller,
+        )
+        cat_by_kw = {it["keyword"]: it for it in catalog}
+        expand_items = [cat_by_kw[ck] for ck in regional_kws[:8] if ck in cat_by_kw]
+        to_query = [it for it in expand_items if len(it.get("thumb_urls") or []) < 3]
+        if to_query:
+            with ThreadPoolExecutor(max_workers=8) as pool:
+                futs = [
+                    (it, pool.submit(self._fetch_commons_thumbs, it["keyword"], f"Cyclone {it['keyword'].title()} {it.get('year') or ''}", 7))
+                    for it in to_query
+                ]
+                for it, fut in futs:
+                    extra_urls = fut.result()
+                    existing_bases = {u.split("?", 1)[0] for u in it.get("thumb_urls") or []}
+                    for u in extra_urls:
+                        if u.split("?", 1)[0] not in existing_bases:
+                            it.setdefault("thumb_urls", []).append(u)
+                            existing_bases.add(u.split("?", 1)[0])
+
+        stage2_pairs: List[Tuple[str, Dict[str, Any]]] = []
+        seen_s2 = set()
+        for it in expand_items:
+            for u in (it.get("thumb_urls") or [])[:7]:
+                if u not in seen_s2:
+                    seen_s2.add(u)
+                    stage2_pairs.append((u, it))
+        if stage2_pairs and q_feats:
+            s2_strong, s2_scores = self._score_orb_urls(q_feats, stage2_pairs)
+            if s2_strong:
+                logger.info(f"[LiveSearch] Exact visual ORB match (Stage 2 Regional): {s2_strong['title']} (inliers={s2_strong['inliers']})")
+                return s2_strong
+            # Merge partial ORB scores for vision fallback
+            score_map = {s["keyword"]: s for s in orb_scores}
+            for s in s2_scores:
+                prev = score_map.get(s["keyword"])
+                if not prev or s["inliers"] > prev["inliers"]:
+                    score_map[s["keyword"]] = s
+            orb_scores = sorted(score_map.values(), key=lambda x: (x["inliers"], x["good"]), reverse=True)
+
+        if api_keys or gemini_caller is not None:
+            candidates = self._select_candidate_storms_for_vision(
+                catalog=catalog,
+                orb_scores=orb_scores,
+                lat=lat,
+                lon=lon,
+                basin=basin,
+                parsed_gemini=parsed_gemini,
+                filename=filename,
+                extra_candidates=regional_kws,
+            )
+            if candidates:
+                vis_match = self._verify_storm_with_gemini_refs(
+                    image_bytes=image_bytes,
+                    candidates=candidates,
+                    lat=lat,
+                    lon=lon,
+                    basin=basin,
+                    gemini_guess=parsed_gemini.get("cyclone_name") or "Unknown",
+                    api_keys=api_keys or [],
+                    gemini_caller=gemini_caller,
+                )
+                if vis_match:
+                    logger.info(f"[LiveSearch] Visual reference comparison match: {vis_match['title']} (conf={vis_match['confidence']})")
+                    return vis_match
+
         return None
 
     def search_cyclone_on_internet(
@@ -907,9 +1939,12 @@ class LiveCycloneSearchService:
         parsed_gemini: Optional[Dict[str, Any]] = None,
         filename: Optional[str] = None,
         api_keys: Optional[List[str]] = None,
+        image_bytes: Optional[bytes] = None,
+        gemini_caller: Optional[Any] = None,
     ) -> Dict[str, Any]:
         """
         Orchestrates real-time internet search for Go Live mode:
+        - Identifies exact storm visually from uploaded imagery against live Wikipedia/Commons catalogs
         - Checks active storm feeds (GDACS + Zoom Earth Live)
         - Checks Zoom Earth storm archive + Wikipedia + Gemini Google Search Grounding
         - Merges verified historical/complete track fallback if needed
@@ -921,6 +1956,13 @@ class LiveCycloneSearchService:
         if not kw and filename:
             kw = self._clean_storm_keyword(re.sub(r"\.[^/.]+$", "", filename).replace("_", " "))
 
+        img_cache_key = None
+        if image_bytes:
+            img_cache_key = f"IMG_{hashlib.md5(image_bytes).hexdigest()[:16]}"
+            img_cached = self._web_cache.get(img_cache_key)
+            if img_cached and (time.time() - img_cached.get("_ts", 0) < 600):
+                return img_cached
+
         est_year = None
         hist_sub = parsed_gemini.get("historical_info") or {}
         if isinstance(hist_sub, dict) and hist_sub.get("year"):
@@ -928,30 +1970,54 @@ class LiveCycloneSearchService:
                 est_year = int(hist_sub["year"])
             except (ValueError, TypeError):
                 pass
+
+        visual_match = None
+        if image_bytes:
+            visual_match = self._identify_storm_from_image(
+                image_bytes=image_bytes,
+                lat=lat,
+                lon=lon,
+                basin=basin,
+                parsed_gemini=parsed_gemini,
+                filename=filename,
+                api_keys=api_keys,
+                gemini_caller=gemini_caller,
+            )
+            if visual_match and visual_match.get("keyword"):
+                kw = visual_match["keyword"]
+                raw_name = visual_match.get("title") or kw.title()
+                if visual_match.get("year"):
+                    est_year = int(visual_match["year"])
+
         if not est_year and kw.upper() in VERIFIED_COMPLETE_TRACKS:
             est_year = VERIFIED_COMPLETE_TRACKS[kw.upper()]["year"]
 
         cache_key = f"{kw.upper()}_{est_year or 'AUTO'}_{round(lat or 0, 1)}_{round(lon or 0, 1)}"
-        cached = self._web_cache.get(cache_key)
-        if cached and (time.time() - cached.get("_ts", 0) < 600):
-            return cached
+        if not img_cache_key:
+            cached = self._web_cache.get(cache_key)
+            if cached and (time.time() - cached.get("_ts", 0) < 600):
+                return cached
 
         # Look for generic/unnamed placeholders so we don't run noisy Wikipedia searches on "BOB-01"
         is_generic_placeholder = bool(
-            not kw
-            or len(kw) < 3
-            or any(g in (raw_name + " " + (filename or "")).lower() for g in [
-                "disturbance", "bob-01", "arb-01", "active_bob", "moderate_cyclone", "severe_cyclone"
-            ])
+            not visual_match
+            and (
+                not kw
+                or len(kw) < 3
+                or any(g in (raw_name + " " + (filename or "")).lower() for g in [
+                    "disturbance", "bob-01", "arb-01", "active_bob", "moderate_cyclone", "severe_cyclone"
+                ])
+            )
         )
 
-        # Lookup curated fallback archive
-        local_reg = None
-        corpus = f"{kw} {raw_name} {filename or ''}".upper()
-        for k_reg, v_reg in VERIFIED_COMPLETE_TRACKS.items():
-            if k_reg in corpus:
-                local_reg = v_reg
-                break
+        # Lookup curated fallback archive strictly matching verified storm identity first
+        local_reg = VERIFIED_COMPLETE_TRACKS.get(kw.upper()) if kw else None
+        if not local_reg and not visual_match:
+            corpus = f"{kw} {raw_name} {filename or ''}".upper()
+            for k_reg, v_reg in VERIFIED_COMPLETE_TRACKS.items():
+                if re.search(rf"\b{re.escape(k_reg)}\b", corpus):
+                    local_reg = v_reg
+                    break
 
         gdacs_res = None
         zoom_res = None
@@ -978,6 +2044,24 @@ class LiveCycloneSearchService:
                 except Exception:
                     pass
 
+        # Cross-basin safeguard: never attach an Arabian Sea storm (like Ockhi) to a clear Bay of Bengal image or vice versa
+        if not visual_match and not is_generic_placeholder:
+            img_basin_low = (basin or "").lower()
+            img_strong_bob = "bay" in img_basin_low and lon is not None and lon >= 79.0 and (lat is None or lat >= 6.0)
+            img_strong_as = "arabian" in img_basin_low and lon is not None and lon <= 76.5
+            resolved_basin = (
+                (local_reg or {}).get("basin")
+                or (self._infer_primary_basin((wiki_res or {}).get("summary") or "", basin) if wiki_res else None)
+            )
+            if (img_strong_bob and resolved_basin == "Arabian Sea") or (img_strong_as and resolved_basin == "Bay of Bengal"):
+                logger.info(f"[LiveSearch] Rejected cross-basin guess {kw} ({resolved_basin} vs image {basin})")
+                kw = ""
+                raw_name = ""
+                local_reg = None
+                zoom_res = None
+                wiki_res = None
+                is_generic_placeholder = True
+
         internet_sources: List[Dict[str, str]] = []
         if gdacs_res and gdacs_res.get("source_url"):
             internet_sources.append({"name": gdacs_res["source_name"], "url": gdacs_res["source_url"]})
@@ -1000,7 +2084,7 @@ class LiveCycloneSearchService:
             and not is_generic_placeholder
             and not (zoom_res and zoom_res.get("complete_track"))
             and not local_reg
-            and bool(api_keys)
+            and (bool(api_keys) or gemini_caller is not None)
         )
         if need_search_grounding:
             gemini_search = self._search_gemini_grounding(
@@ -1010,6 +2094,7 @@ class LiveCycloneSearchService:
                 basin=basin,
                 api_keys=api_keys or [],
                 existing_summary=(wiki_res or {}).get("summary") or parsed_gemini.get("reasoning") or "",
+                gemini_caller=gemini_caller,
             )
             if gemini_search:
                 if gemini_search.get("is_currently_running") is True:
@@ -1072,6 +2157,8 @@ class LiveCycloneSearchService:
                 "_ts": time.time(),
             }
             self._web_cache[cache_key] = res
+            if img_cache_key:
+                self._web_cache[img_cache_key] = res
             return res
 
         # CASE 2: Already Completed Historical Cyclone
@@ -1092,8 +2179,11 @@ class LiveCycloneSearchService:
                 or raw_name
                 or "Historical Tropical Cyclone"
             )
+            zoom_year = self._extract_storm_year((zoom_res or {}).get("storm_id"))
             year = (
                 (local_reg or {}).get("year")
+                or (wiki_res or {}).get("year")
+                or zoom_year
                 or (gemini_search or {}).get("year")
                 or est_year
                 or 2024
@@ -1238,6 +2328,8 @@ class LiveCycloneSearchService:
                 "_ts": time.time(),
             }
             self._web_cache[cache_key] = res
+            if img_cache_key:
+                self._web_cache[img_cache_key] = res
             return res
 
         # CASE 3: Real-time Unregistered Disturbance (not active on GDACS and not found in historical records)
