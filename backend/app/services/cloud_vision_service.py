@@ -291,11 +291,11 @@ def match_known_satellite_system(image_bytes: bytes, filename: Optional[str] = N
                     bf = cv2.BFMatcher(cv2.NORM_HAMMING)
                     matches = bf.knnMatch(des1, des2, k=2)
                     good = [m_n[0] for m_n in matches if len(m_n) == 2 and m_n[0].distance < 0.72 * m_n[1].distance]
-                    if len(good) >= 8:
+                    if len(good) >= 12:
                         src_pts = np.float32([kp1[m.queryIdx].pt for m in good]).reshape(-1, 1, 2)
                         dst_pts = np.float32([kp2[m.trainIdx].pt for m in good]).reshape(-1, 1, 2)
                         M, mask = cv2.findHomography(src_pts, dst_pts, cv2.RANSAC, 5.0)
-                        if mask is not None and int(mask.sum()) >= 6:
+                        if mask is not None and int(mask.sum()) >= 10:
                             is_murasu = True
         except Exception as e:
             logger.warning(f"Image signature match note: {e}")
@@ -561,7 +561,8 @@ class CloudVisionIntensityService:
         lat_val: Optional[float] = None,
         lon_val: Optional[float] = None,
         vmax: float = 65.0,
-        basin_val: str = "Bay of Bengal"
+        basin_val: str = "Bay of Bengal",
+        image_bytes: Optional[bytes] = None
     ) -> Dict[str, Any]:
         # In Demo Mode, strictly suppress historical cyclone naming, actual landfall, and archived records.
         # It operates purely as an objective AI coordinate extraction + prediction workflow.
@@ -580,44 +581,8 @@ class CloudVisionIntensityService:
             }
 
         fn = (filename or "").upper()
-        reasoning = (parsed.get("reasoning") or "").upper()
-        features = (parsed.get("features_observed") or "").upper()
-        c_name = str(parsed.get("cyclone_name") or "").upper()
-        text_corpus = f"{fn} {reasoning} {features} {c_name}"
 
-        # 0. Check if matched or identified as Cyclone Murasu (Active System in Live Mode)
-        if "MURASU" in text_corpus or "MURASU" in fn or "MURASU" in c_name:
-            return {
-                "operational_mode": mode,
-                "cyclone_name": "Severe Cyclonic Storm Murasu",
-                "temporal_status": "ACTIVE_PRESENT",
-                "historical_info": None,
-                "complete_track": [
-                    {"step": 1, "lat": 13.8, "lng": 84.5, "date_display": "Day -2", "wind_kt": 45.0, "wind_kmh": 85.0, "pressure_mb": 994.0, "stage": "Cyclonic Storm Formation"},
-                    {"step": 2, "lat": 14.7, "lng": 83.1, "date_display": "Day -1", "wind_kt": 55.0, "wind_kmh": 102.0, "pressure_mb": 986.0, "stage": "Strengthening Storm"},
-                    {"step": 3, "lat": 15.5, "lng": 81.8, "date_display": "Live Fix", "wind_kt": 65.0, "wind_kmh": 120.0, "pressure_mb": 978.0, "stage": "Severe Cyclonic Storm (Current Live Eyewall)"},
-                ],
-                "internet_sources": [{"name": "AI Satellite & Live Marine Feed", "url": "https://zoom.earth"}],
-                "internet_verified": True,
-                "lifecycle_dates": {"status": "Currently Running (Live Active Cyclone)", "formed": "Active", "dissipated": None},
-                "original_intensity": None,
-                "active_trajectory": {
-                    "current_place": "West-central Bay of Bengal (approx. 210 km ESE of Machilipatnam, Andhra Pradesh)",
-                    "movement_direction": "West-northwestward (WNW)",
-                    "movement_speed_kmh": 15.0,
-                    "projected_landfall": "South Andhra Pradesh Coast, between Nellore & Narsapur (03 Nov 2026)",
-                    "closest_port": "Machilipatnam Coastal Port",
-                    "distance_km": 210.0,
-                    "bearing": "ESE",
-                    "probable_future_waypoints": [
-                        {"horizon_hours": 24, "latitude": 15.80, "longitude": 81.20, "wind_speed_kt": 65.0, "stage": "Severe Cyclonic Storm", "projected_region": "Approaching South Andhra Coast"},
-                        {"horizon_hours": 48, "latitude": 16.20, "longitude": 80.60, "wind_speed_kt": 55.0, "stage": "Landfall Phase (Nellore - Narsapur)", "projected_region": "Coastal Andhra Pradesh"},
-                        {"horizon_hours": 72, "latitude": 16.80, "longitude": 79.80, "wind_speed_kt": 35.0, "stage": "Inland Depression", "projected_region": "Interior Andhra Pradesh / Telangana"}
-                    ]
-                }
-            }
-
-        # 1. Live Internet Search (GDACS + Zoom Earth + Wikipedia + Gemini Google Search Grounding)
+        # 1. Live Internet Search (GDACS + Zoom Earth + Wikipedia + Visual/Spatial Verification + Gemini Grounding)
         from services.live_cyclone_search_service import live_cyclone_search_service
         live_intel = live_cyclone_search_service.search_cyclone_on_internet(
             cyclone_name=parsed.get("cyclone_name"),
@@ -627,6 +592,7 @@ class CloudVisionIntensityService:
             parsed_gemini=parsed,
             filename=filename,
             api_keys=self.get_candidate_keys(),
+            image_bytes=image_bytes,
         )
 
         if live_intel.get("temporal_status") == "HISTORICAL":
@@ -643,6 +609,7 @@ class CloudVisionIntensityService:
                 "original_intensity": live_intel.get("original_intensity"),
                 "verified_lat": live_intel.get("latitude"),
                 "verified_lon": live_intel.get("longitude"),
+                "basin": live_intel.get("basin"),
             }
 
         # 2. Active / Present Cyclone System (Verified via Live Internet Feed or Real-Time Disturbance)
@@ -836,11 +803,9 @@ class CloudVisionIntensityService:
             "     * 34 kt <= Vmax < 64 kt -> 'MEDIUM' (Tropical Storm)\n"
             "     * Vmax >= 64 kt -> 'SEVERE' (Tropical Cyclone)\n\n"
             "TASK 4: CYCLONE IDENTIFICATION & TEMPORAL INTELLIGENCE (DEMO vs LIVE):\n"
-            "- CRITICAL IDENTIFICATION FOR CYCLONE MURASU:\n"
-            "  If this image shows a cyclone in the West-central Bay of Bengal (Suomi NPP VIIRS satellite imagery, compact eye with dense overcast, tracking West-northwestward towards the South Andhra Pradesh coastline between Nellore & Narsapur):\n"
-            "  You MUST set: cyclone_name = 'Severe Cyclonic Storm Murasu', temporal_status = 'ACTIVE_PRESENT', subbasin = 'Bay of Bengal', latitude = 15.5, longitude = 81.8, wind_speed_kt = 65.0, classification = 'SEVERE', category = 'Severe Cyclonic Storm (SCS)'.\n"
-            "  DO NOT confuse Cyclone Murasu with Super Cyclone Amphan or Cyclone Fani.\n"
-            "- Identify the exact cyclone name, date/timestamp watermark, or official designation if recognizable (e.g. 'Cyclone Fengal', 'Cyclone Dana', 'Cyclone Remal', 'Cyclone Biparjoy', 'Cyclone Michaung', 'Cyclone Mocha', 'Cyclone Fani', 'Cyclone Amphan', 'Cyclone Tauktae', 'Cyclone Bulbul', 'Cyclone Murasu', or 'Active Tropical Disturbance BOB-01' / 'Active Tropical Disturbance ARB-01').\n"
+            "- Read the EXACT geographical eye coordinates (latitude °N, longitude °E) relative to landmarks (e.g. Puri/Odisha ~19.8°N 85.8°E, Dhamra/Odisha ~20.7°N 87.0°E, Kakinada/Yanam/Visakhapatnam AP ~16.3°N–17.7°N 82.2°E–83.5°E, Nellore/Bapatla AP ~14.5°N–15.9°N 80.1°E–81.8°E, Chennai/Puducherry ~12°N–13°N 80°E, Gujarat ~20°N–23.5°N).\n"
+            "- Only name the cyclone if clearly identifiable from visible labels, timestamps, or unmistakable features (considering recent 2025-2026 storms like 'Cyclone Arnab', 'Cyclone Murasu', 'Cyclone Akvan', 'Cyclone Montha', 'Cyclone Ditwah', 'Cyclone Senyar', 'Cyclone Shakhti' as well as 2019-2024 storms like 'Cyclone Fengal', 'Cyclone Dana', 'Cyclone Remal', 'Cyclone Biparjoy', 'Cyclone Michaung', 'Cyclone Mocha', 'Cyclone Fani', 'Cyclone Amphan', 'Cyclone Tauktae', 'Cyclone Bulbul').\n"
+            "- CRITICAL: Do NOT guess a famous older storm like 'Cyclone Fani' or 'Super Cyclone Amphan' when uncertain; if unsure, set cyclone_name = 'Unknown' and accurately report latitude, longitude, and nearest coastal region.\n"
             "- Determine temporal_status: 'HISTORICAL' if it occurred in past seasons, or 'ACTIVE_PRESENT' if it represents an ongoing or near-real-time active system.\n"
             "- If HISTORICAL:\n"
             "  * historical_year: (int, e.g. 2024, 2023, 2020, 2019)\n"
@@ -1105,7 +1070,8 @@ class CloudVisionIntensityService:
                 lat_val=lat_val or 15.3,
                 lon_val=lon_val or 89.6,
                 vmax=vmax,
-                basin_val=subbasin_val or "Bay of Bengal"
+                basin_val=subbasin_val or "Bay of Bengal",
+                image_bytes=image_bytes,
             )
 
             # In Live Mode, override estimated intensity with original verified internet intensity when found

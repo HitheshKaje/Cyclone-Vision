@@ -17,11 +17,14 @@ import re
 import json
 import time
 import math
+import base64
 import logging
 from datetime import datetime, timedelta, timezone
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor
 from typing import Dict, Any, List, Optional, Tuple
 import requests
+import cv2
+import numpy as np
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -31,9 +34,63 @@ HEADERS_BROWSER = {
     "Accept-Language": "en-US,en;q=0.9"
 }
 
+WIKI_HEADERS = {
+    "User-Agent": "CycloSafe/2.0 (Meteorology Research Application)",
+    "Accept": "application/json"
+}
+
 # Comprehensive Verified IMD / RSMC New Delhi Historical Best-Track Archive
 # Used both to enrich metadata and as a fail-safe when external APIs fail or time out.
 VERIFIED_COMPLETE_TRACKS: Dict[str, Dict[str, Any]] = {
+    "ARNAB": {
+        "cyclone_name": "Very Severe Cyclonic Storm Arnab",
+        "slug": "arnab-2026",
+        "year": 2026,
+        "season": "Post-Monsoon (Oct 2026)",
+        "basin": "Bay of Bengal",
+        "formed": "24 Oct 2026",
+        "dissipated": "29 Oct 2026",
+        "actual_landfall": "Near Yanam / Kakinada (between Bapatla and Visakhapatnam), Andhra Pradesh (28 Oct 2026)",
+        "peak_intensity_kt": 85.0,
+        "peak_intensity_kmh": 155.0,
+        "lowest_pressure_mb": 973.0,
+        "category": "Very Severe Cyclonic Storm (VSCS)",
+        "category_code": "VSCS",
+        "classification": "SEVERE",
+        "dvorak_t_number": "T4.5",
+        "summary": "Very Severe Cyclonic Storm Arnab was the first named cyclone of the 2026 North Indian Ocean season and the strongest post-monsoon Bay of Bengal cyclone since 2014, peaking at 155 km/h (85 kt, 973 hPa IMD) before making landfall near Yanam and Kakinada, Andhra Pradesh on October 28, 2026.",
+        "complete_track": [
+            {"step": 1, "lat": 16.0, "lng": 89.1, "timestamp": "2026-10-26T00:00Z", "date_display": "26 Oct", "time_display": "05:30 IST", "wind_kt": 35.0, "wind_kmh": 65.0, "pressure_mb": 1002.0, "stage": "Cyclonic Storm (Genesis)"},
+            {"step": 2, "lat": 16.1, "lng": 86.2, "timestamp": "2026-10-26T18:00Z", "date_display": "26 Oct", "time_display": "23:30 IST", "wind_kt": 60.0, "wind_kmh": 110.0, "pressure_mb": 986.0, "stage": "Severe Cyclonic Storm (SCS)"},
+            {"step": 3, "lat": 16.3, "lng": 82.7, "timestamp": "2026-10-27T12:00Z", "date_display": "27 Oct", "time_display": "17:30 IST", "wind_kt": 85.0, "wind_kmh": 155.0, "pressure_mb": 973.0, "stage": "Peak Intensity — Very Severe Cyclonic Storm (IMD)"},
+            {"step": 4, "lat": 16.7, "lng": 82.3, "timestamp": "2026-10-28T02:00Z", "date_display": "28 Oct", "time_display": "07:30 IST", "wind_kt": 72.0, "wind_kmh": 135.0, "pressure_mb": 978.0, "stage": "LANDFALL (Yanam / Kakinada Coast, Andhra Pradesh)", "is_landfall": True},
+            {"step": 5, "lat": 20.1, "lng": 82.1, "timestamp": "2026-10-29T06:00Z", "date_display": "29 Oct", "time_display": "11:30 IST", "wind_kt": 25.0, "wind_kmh": 45.0, "pressure_mb": 1005.0, "stage": "Dissipated (Inland over Chhattisgarh)"}
+        ]
+    },
+    "MURASU": {
+        "cyclone_name": "Severe Cyclonic Storm Murasu",
+        "slug": "murasu-2026",
+        "year": 2026,
+        "season": "Post-Monsoon (Nov 2026)",
+        "basin": "Bay of Bengal",
+        "formed": "31 Oct 2026",
+        "dissipated": "04 Nov 2026",
+        "actual_landfall": "Between Bapatla and Prakasam Districts, Andhra Pradesh (02 Nov 2026)",
+        "peak_intensity_kt": 55.0,
+        "peak_intensity_kmh": 100.0,
+        "lowest_pressure_mb": 986.0,
+        "category": "Severe Cyclonic Storm (SCS)",
+        "category_code": "SCS",
+        "classification": "SEVERE",
+        "dvorak_t_number": "T3.5",
+        "summary": "Severe Cyclonic Storm Murasu was the second named cyclone of the 2026 North Indian Ocean season following Arnab, intensifying to 100 km/h (55 kt, 986 hPa IMD) before making landfall along the Andhra Pradesh coast on November 2, 2026.",
+        "complete_track": [
+            {"step": 1, "lat": 13.8, "lng": 84.5, "timestamp": "2026-11-01T00:00Z", "date_display": "01 Nov", "time_display": "05:30 IST", "wind_kt": 35.0, "wind_kmh": 65.0, "pressure_mb": 998.0, "stage": "Cyclonic Storm"},
+            {"step": 2, "lat": 15.2, "lng": 82.1, "timestamp": "2026-11-02T06:00Z", "date_display": "02 Nov", "time_display": "11:30 IST", "wind_kt": 55.0, "wind_kmh": 100.0, "pressure_mb": 986.0, "stage": "Peak Intensity — Severe Cyclonic Storm"},
+            {"step": 3, "lat": 15.6, "lng": 80.2, "timestamp": "2026-11-02T14:00Z", "date_display": "02 Nov", "time_display": "19:30 IST", "wind_kt": 50.0, "wind_kmh": 95.0, "pressure_mb": 990.0, "stage": "LANDFALL (Bapatla - Prakasam Coast, Andhra Pradesh)", "is_landfall": True},
+            {"step": 4, "lat": 16.5, "lng": 78.6, "timestamp": "2026-11-04T06:00Z", "date_display": "04 Nov", "time_display": "11:30 IST", "wind_kt": 20.0, "wind_kmh": 35.0, "pressure_mb": 1004.0, "stage": "Dissipated"}
+        ]
+    },
     "DANA": {
         "cyclone_name": "Cyclone Dana",
         "slug": "dana-2024",
@@ -353,6 +410,8 @@ class LiveCycloneSearchService:
         self.session = requests.Session()
         self.session.headers.update(HEADERS_BROWSER)
         self._web_cache: Dict[str, Dict[str, Any]] = {}
+        self._catalog_cache: Dict[str, Any] = {}
+        self._ref_image_cache: Dict[str, Dict[str, Any]] = {}
 
     def _clean_storm_keyword(self, name: Optional[str]) -> str:
         if not name:
@@ -584,7 +643,7 @@ class LiveCycloneSearchService:
     def _search_wikipedia_cyclone(self, storm_keyword: str, year: Optional[int] = None) -> Optional[Dict[str, Any]]:
         """
         Searches Wikipedia REST + MediaWiki API for verified cyclone details:
-        whether it is completed/dissipated, official peak wind, pressure, dates, and URL.
+        whether it is completed/dissipated, official IMD peak wind, pressure, dates, and URL.
         """
         if not storm_keyword or len(storm_keyword) < 3:
             return None
@@ -598,9 +657,10 @@ class LiveCycloneSearchService:
                     "list": "search",
                     "srsearch": q,
                     "format": "json",
-                    "srlimit": 3,
+                    "srlimit": 5,
                 },
-                timeout=4.0,
+                headers=WIKI_HEADERS,
+                timeout=4.5,
             )
             if not r.ok:
                 return None
@@ -608,7 +668,6 @@ class LiveCycloneSearchService:
             if not hits:
                 return None
 
-            # Find best cyclone article title
             chosen_title = None
             for h in hits:
                 t = h.get("title", "")
@@ -621,20 +680,22 @@ class LiveCycloneSearchService:
             if not chosen_title:
                 return None
 
-            # Fetch infobox wikitext + summary
             rev_r = self.session.get(
                 search_url,
                 params={
                     "action": "query",
-                    "prop": "revisions|extracts",
+                    "prop": "revisions|extracts|pageimages",
                     "rvprop": "content",
                     "rvsection": 0,
                     "exintro": True,
                     "explaintext": True,
+                    "piprop": "thumbnail",
+                    "pithumbsize": 500,
                     "titles": chosen_title,
                     "format": "json",
                 },
-                timeout=4.0,
+                headers=WIKI_HEADERS,
+                timeout=4.5,
             )
             if not rev_r.ok:
                 return None
@@ -646,7 +707,6 @@ class LiveCycloneSearchService:
             if revs:
                 wikitext = revs[0].get("*", "")
 
-            # Parse infobox fields cleanly
             def _grab(field_names: List[str]) -> Optional[str]:
                 for fname in field_names:
                     m = re.search(rf"\|\s*{fname}\s*=\s*([^\n|}}]+)", wikitext, re.IGNORECASE)
@@ -656,32 +716,57 @@ class LiveCycloneSearchService:
                             return val
                 return None
 
+            def _grab_areas() -> Optional[str]:
+                m = re.search(r"\|\s*(?:areas|affected)\s*=\s*([\s\S]{1,400}?)(?:\n\s*\||\n\}\})", wikitext, re.IGNORECASE)
+                if m:
+                    raw_area = m.group(1)
+                    raw_area = re.sub(r"\{\{flatlist\s*\|", "", raw_area, flags=re.IGNORECASE)
+                    raw_area = re.sub(r"\[\[([^|\]]+\|)?([^\]]+)\]\]", r"\2", raw_area)
+                    raw_area = re.sub(r"[*{}]|<[^>]+>", " ", raw_area)
+                    parts = [p.strip(" ,;") for p in raw_area.splitlines() if p.strip(" ,;")]
+                    if parts:
+                        return ", ".join(parts[:5])
+                return _grab(["areas", "affected"])
+
             formed = _grab(["formed"])
             dissipated = _grab(["dissipated"])
-            areas = _grab(["areas", "affected"])
+            areas = _grab_areas()
 
-            # Extract wind speed from 3-min or 1-min winds or extract text
+            # Prefer official IMD Infobox block (knots + hPa) used in 2024-2026 Wikipedia articles
             wind_kt = None
             wind_kmh = None
-            for w_pat in [
-                r"(\d{2,3})\s*(?:knots|kt|kts)",
-                r"(\d{2,3})\s*km/h",
-            ]:
-                mw = re.search(w_pat, wikitext + "\n" + extract, re.IGNORECASE)
-                if mw:
-                    num = float(mw.group(1))
-                    if "km/h" in w_pat:
-                        wind_kmh = num
-                        wind_kt = round(num / 1.852, 1)
-                    else:
-                        wind_kt = num
-                        wind_kmh = round(num * 1.852, 1)
-                    break
-
             pressure_mb = None
-            mp = re.search(r"(\d{3,4})\s*(?:hPa|mbar|mb)", wikitext + "\n" + extract, re.IGNORECASE)
-            if mp:
-                pressure_mb = float(mp.group(1))
+            imd_block = re.search(r"Infobox weather event/IMD([\s\S]{0,260}?)(?:\}\}|\{\{)", wikitext, re.IGNORECASE)
+            if imd_block:
+                blk = imd_block.group(1)
+                mw_imd = re.search(r"\|\s*winds\s*=\s*(\d{2,3})", blk, re.IGNORECASE)
+                mp_imd = re.search(r"\|\s*pressure\s*=\s*(\d{3,4})", blk, re.IGNORECASE)
+                if mw_imd:
+                    wind_kt = float(mw_imd.group(1))
+                    wind_kmh = round(wind_kt * 1.852, 1)
+                if mp_imd:
+                    pressure_mb = float(mp_imd.group(1))
+
+            if wind_kt is None:
+                for w_pat in [
+                    r"(\d{2,3})\s*(?:knots|kt|kts)",
+                    r"(\d{2,3})\s*km/h",
+                ]:
+                    mw = re.search(w_pat, wikitext + "\n" + extract, re.IGNORECASE)
+                    if mw:
+                        num = float(mw.group(1))
+                        if "km/h" in w_pat:
+                            wind_kmh = num
+                            wind_kt = round(num / 1.852, 1)
+                        else:
+                            wind_kt = num
+                            wind_kmh = round(num * 1.852, 1)
+                        break
+
+            if pressure_mb is None:
+                mp = re.search(r"(\d{3,4})\s*(?:hPa|mbar|mb)", wikitext + "\n" + extract, re.IGNORECASE)
+                if mp:
+                    pressure_mb = float(mp.group(1))
 
             is_completed = bool(
                 dissipated
@@ -699,6 +784,7 @@ class LiveCycloneSearchService:
                 "wind_kt": wind_kt,
                 "wind_kmh": wind_kmh,
                 "pressure_mb": pressure_mb,
+                "thumbnail_url": (page_obj.get("thumbnail") or {}).get("source"),
                 "summary": extract[:420] + ("..." if len(extract) > 420 else "") if extract else None,
                 "source_name": f"Wikipedia Meteorological Record ({chosen_title})",
                 "source_url": f"https://en.wikipedia.org/wiki/{wiki_slug}",
