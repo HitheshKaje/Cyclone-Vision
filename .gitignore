@@ -93,6 +93,16 @@ backend/ml/intensity/dataset/
 *.api_key
 *spire*key*
 *api*key*
+*service*account*.json
+*firebase*adminsdk*.json
+*.p12
+*.pfx
+*.jks
+*.keystore
+key.properties
+local.properties
+google-services.json
+GoogleService-Info.plist
 secrets/
 credentials/
 backend/.env
@@ -100,4 +110,16 @@ backend/.env.*
 frontend/.env
 frontend/.env.*
 *.env.local
+*.sqlite
+*.db
+.venv_new/
+
+# Mobile Builds & APKs (Flutter / Android / iOS)
+*.apk
+*.aab
+*.apks
+*.ipa
+lighthouse_siren_app/build/
+lighthouse_siren_app/.dart_tool/
+lighthouse_siren_app/.flutter-plugins*
 
