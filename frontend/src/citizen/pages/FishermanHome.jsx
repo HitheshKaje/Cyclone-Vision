@@ -22,6 +22,30 @@ import FishermanSafetyGuidelines from '../components/fisherman/FishermanSafetyGu
 import FishermanBottomNav from '../components/fisherman/FishermanBottomNav';
 import LocationModal, { COASTAL_PORTS } from '../components/fisherman/LocationModal';
 import FishermanProfileModal from '../components/fisherman/FishermanProfileModal';
+import EmergencySirenOverlay from '../components/EmergencySirenOverlay';
+
+const resolvePortForUser = (user) => {
+  if (!user) return null;
+  const userPort = (user.port || '').trim().toLowerCase();
+  if (userPort) {
+    const matched = COASTAL_PORTS.find(
+      (p) =>
+        p.id === userPort ||
+        userPort.includes(p.id) ||
+        p.name.toLowerCase().includes(userPort) ||
+        userPort.includes(p.name.toLowerCase())
+    );
+    if (matched) return matched;
+  }
+  const userDistrict = (user.district || '').trim().toLowerCase();
+  if (userDistrict) {
+    const byDistrict = COASTAL_PORTS.find(
+      (p) => p.district.toLowerCase() === userDistrict
+    );
+    if (byDistrict) return byDistrict;
+  }
+  return null;
+};
 
 const getTabFromPath = (path) => {
   if (!path) return 'home';
@@ -73,13 +97,35 @@ const FishermanHome = ({ currentPath = '/fisherman', onNavigate }) => {
         if (found) return found;
       }
       const savedUser = JSON.parse(localStorage.getItem('cyclosafe_current_citizen_user') || '{}');
-      if (savedUser?.port) {
-        const matched = COASTAL_PORTS.find(p => p.id === savedUser.port.toLowerCase() || p.name.toLowerCase().includes(savedUser.port.toLowerCase()));
-        if (matched) return matched;
-      }
+      const userPort = resolvePortForUser(savedUser);
+      if (userPort) return userPort;
     } catch {}
     return COASTAL_PORTS[0]; // Default: Malpe Harbor
   });
+
+  // Sync user & registered port when auth updates
+  useEffect(() => {
+    const handleUserSync = (e) => {
+      const user = e?.detail || (() => {
+        try {
+          return JSON.parse(localStorage.getItem('cyclosafe_current_citizen_user') || 'null');
+        } catch {
+          return null;
+        }
+      })();
+      setCurrentUser(user);
+      const userPort = resolvePortForUser(user);
+      if (userPort) {
+        setSelectedPort(userPort);
+      }
+    };
+    window.addEventListener('cyclosafe_user_registered', handleUserSync);
+    window.addEventListener('cyclosafe_user_profile_updated', handleUserSync);
+    return () => {
+      window.removeEventListener('cyclosafe_user_registered', handleUserSync);
+      window.removeEventListener('cyclosafe_user_profile_updated', handleUserSync);
+    };
+  }, []);
 
   // Telemetry states
   const [cycloneIntel, setCycloneIntel] = useState(null);
@@ -219,13 +265,14 @@ const FishermanHome = ({ currentPath = '/fisherman', onNavigate }) => {
     }
 
     // Sea state caution if wave height is high (>= 2.8m)
-    if (seaData?.current?.wave_height != null && Number(seaData.current.wave_height) >= 2.8) {
+    const currentWaveHeight = seaData?.parameters?.wave_height_m ?? seaData?.current?.wave_height;
+    if (currentWaveHeight != null && Number(currentWaveHeight) >= 2.8) {
       list.push({
         id: 'rough-sea-advisory',
         priority: 'CAUTION',
         alert_type: 'Rough Sea Advisory',
         affected_area: selectedPort.name,
-        title: `High Swell Warning: ${Number(seaData.current.wave_height).toFixed(1)}m Waves`,
+        title: `High Swell Warning: ${Number(currentWaveHeight).toFixed(1)}m Waves`,
         explanation: 'Elevated wave height and strong ocean currents observed near coastal fishing grounds.',
         recommended_action: 'Avoid setting nets in deep offshore waters.',
         source: 'INCOIS Marine Ocean Forecast',
@@ -266,9 +313,15 @@ const FishermanHome = ({ currentPath = '/fisherman', onNavigate }) => {
     }
 
     // Priority 3: Sea conditions
-    if (seaData?.current) {
-      const wave = Number(seaData.current.wave_height || 0);
-      const windKmh = Number(seaData.current.wind_speed_kmh || weatherData?.current?.wind_speed_10m || 0);
+    const seaParams = seaData?.parameters || seaData?.current;
+    if (seaParams) {
+      const wave = Number(seaParams.wave_height_m ?? seaParams.wave_height ?? 0);
+      const windKmh = Number(
+        seaParams.wind_speed_kmh ??
+        weatherData?.current?.wind_speed_kmh ??
+        weatherData?.current?.wind_speed_10m ??
+        0
+      );
       if (wave >= 3.5 || windKmh >= 60) return 'DANGER';
       if (wave >= 2.5 || windKmh >= 40) return 'CAUTION';
     }
@@ -292,15 +345,20 @@ const FishermanHome = ({ currentPath = '/fisherman', onNavigate }) => {
   return (
     <div className="min-h-screen bg-[#F5F8FC] dark:bg-[#070d1e] text-slate-900 dark:text-slate-100 flex flex-col font-sans transition-colors duration-200">
       
-      {/* 1. Header */}
-      <FishermanHeader
-        currentUser={currentUser}
-        selectedPort={selectedPort}
-        onOpenLocationModal={() => setIsLocationModalOpen(true)}
-        onOpenProfileModal={() => setIsProfileModalOpen(true)}
-        onOpenAlerts={() => setActiveTab('alerts')}
-        unreadAlertCount={unreadAlertCount}
-      />
+      {/* Sticky Top Siren & Header */}
+      <div className="sticky top-0 z-40 w-full">
+        <EmergencySirenOverlay onNavigateToLighthouse={() => onNavigate && onNavigate('/fisherman/lighthouse')} />
+
+        {/* 1. Header */}
+        <FishermanHeader
+          currentUser={currentUser}
+          selectedPort={selectedPort}
+          onOpenLocationModal={() => setIsLocationModalOpen(true)}
+          onOpenProfileModal={() => setIsProfileModalOpen(true)}
+          onOpenAlerts={() => setActiveTab('alerts')}
+          unreadAlertCount={unreadAlertCount}
+        />
+      </div>
 
       {/* Main Content Area: Responsive Container (Mobile-First 360px-430px, Tablet & Desktop) */}
       <main className="flex-1 max-w-4xl mx-auto w-full px-3.5 sm:px-6 py-3 sm:py-5 pb-24">
@@ -365,6 +423,7 @@ const FishermanHome = ({ currentPath = '/fisherman', onNavigate }) => {
           <FishermanCycloneMap
             selectedPort={selectedPort}
             cyclone={activeCyclone}
+            advisory={officialAdvisories}
             onBack={() => setActiveTab('home')}
           />
         )}

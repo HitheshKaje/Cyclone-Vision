@@ -30,6 +30,7 @@ FISHERY_PORTS = [
     {"id": "honnavar", "name": "Honnavar Port (Uttara Kannada)", "district": "Uttara Kannada", "lat": 14.2811, "lng": 74.4447},
     {"id": "tadadi", "name": "Tadadi Port (Kumta)", "district": "Uttara Kannada", "lat": 14.5262, "lng": 74.3644},
     {"id": "bhatkal", "name": "Bhatkal Coastal Port", "district": "Uttara Kannada", "lat": 13.9764, "lng": 74.5503},
+    {"id": "belekeri", "name": "Belekeri Port", "district": "Uttara Kannada", "lat": 14.7061, "lng": 74.2747},
     {"id": "chennai", "name": "Chennai Kasimedu Fishing Harbor", "district": "Chennai", "lat": 13.1256, "lng": 80.2982},
     {"id": "visakhapatnam", "name": "Visakhapatnam Fishing Harbor", "district": "Visakhapatnam", "lat": 17.6975, "lng": 83.3012},
     {"id": "paradip", "name": "Paradip Fishery Harbor", "district": "Jagatsinghpur", "lat": 20.2644, "lng": 86.6698}

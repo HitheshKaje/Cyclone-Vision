@@ -9,13 +9,13 @@ const WeatherCards = ({ weatherData, seaData }) => {
   let windSpeedValue = 'Data unavailable';
   let windSpeedUnit = '';
   let windSpeedLabel = 'Wind flow';
-  if (weatherData?.current?.wind_speed_10m != null) {
-    const kmh = Math.round(weatherData.current.wind_speed_10m);
-    windSpeedValue = `${kmh}`;
-    windSpeedUnit = 'km/h';
-    windSpeedLabel = kmh < 20 ? 'Light breeze' : kmh < 40 ? 'Moderate wind' : 'Strong gale';
-  } else if (seaData?.current?.wind_speed_kmh != null) {
-    const kmh = Math.round(seaData.current.wind_speed_kmh);
+  const rawWindKmh =
+    weatherData?.current?.wind_speed_kmh ??
+    weatherData?.current?.wind_speed_10m ??
+    seaData?.parameters?.wind_speed_kmh ??
+    seaData?.current?.wind_speed_kmh;
+  if (rawWindKmh != null) {
+    const kmh = Math.round(Number(rawWindKmh));
     windSpeedValue = `${kmh}`;
     windSpeedUnit = 'km/h';
     windSpeedLabel = kmh < 20 ? 'Light breeze' : kmh < 40 ? 'Moderate wind' : 'Strong gale';
@@ -25,9 +25,18 @@ const WeatherCards = ({ weatherData, seaData }) => {
   let windDirValue = 'Data unavailable';
   let windDirUnit = '';
   let windDirLabel = 'Direction';
-  if (weatherData?.current?.wind_direction_10m != null) {
-    const deg = Math.round(weatherData.current.wind_direction_10m);
-    const compass = weatherData.wind_compass || getCompassHeading(deg);
+  const rawWindDeg =
+    weatherData?.current?.wind_direction_deg ??
+    weatherData?.current?.wind_direction_10m ??
+    seaData?.parameters?.wind_direction_deg ??
+    seaData?.current?.wind_direction_deg;
+  if (rawWindDeg != null) {
+    const deg = Math.round(Number(rawWindDeg));
+    const compass =
+      weatherData?.current?.wind_direction_compass ||
+      weatherData?.wind_compass ||
+      seaData?.parameters?.wind_direction_compass ||
+      getCompassHeading(deg);
     windDirValue = compass;
     windDirUnit = `(${deg}°)`;
     windDirLabel = deg >= 180 && deg <= 360 ? 'Sea to Coast' : 'Along Coast';
@@ -37,8 +46,12 @@ const WeatherCards = ({ weatherData, seaData }) => {
   let rainValue = 'Data unavailable';
   let rainUnit = '';
   let rainLabel = 'Precipitation';
-  if (weatherData?.current?.precipitation != null) {
-    const p = weatherData.current.precipitation;
+  const rawRainMm =
+    weatherData?.current?.precipitation_mm ??
+    weatherData?.current?.precipitation ??
+    seaData?.parameters?.rainfall_mm;
+  if (rawRainMm != null) {
+    const p = Number(rawRainMm);
     rainValue = `${p.toFixed(1)}`;
     rainUnit = 'mm';
     rainLabel = p === 0 ? 'No rain' : p < 5 ? 'Light rain' : 'Heavy downpour';
@@ -48,8 +61,9 @@ const WeatherCards = ({ weatherData, seaData }) => {
   let waveValue = 'Data unavailable';
   let waveUnit = '';
   let waveLabel = 'Wave state';
-  if (seaData?.current?.wave_height != null) {
-    const wh = Number(seaData.current.wave_height);
+  const rawWaveM = seaData?.parameters?.wave_height_m ?? seaData?.current?.wave_height;
+  if (rawWaveM != null) {
+    const wh = Number(rawWaveM);
     waveValue = `${wh.toFixed(1)}`;
     waveUnit = 'm';
     waveLabel = wh < 1.0 ? 'Calm sea' : wh < 2.5 ? 'Moderate waves' : 'Rough sea (Danger)';

@@ -775,7 +775,7 @@ class CloudVisionIntensityService:
             "georeferencing, and intensity estimation from authentic Earth satellite imagery.\n\n"
             "CRITICAL DOMAIN CHECK (RULE 1):\n"
             "First, inspect whether this image is a genuine Earth meteorological weather satellite capture of ANY satellite modality or visualization type (e.g. INSAT-3D, INSAT-3DR, GOES, NOAA, Himawari, Meteosat, MODIS, VIIRS, Suomi NPP, Doppler/Radar-Satellite composites, synoptic weather satellite maps, or satellite captures with coordinate grid lines / map projections).\n"
-            "- CRITICAL RULE FOR ALL SATELLITE IMAGE TYPES: Accept ANY authentic meteorological satellite observation style — including True-Color / Visible RGB (even with brown/tan/green landmasses, dark navy/black oceans, white/yellow coastline or country border outlines, or black margins/padding), Grayscale Infrared (IR) and inverted IR, Color-Enhanced / False-Color / Rainbow / Dvorak BD-curve Infrared (with red/orange/yellow/green/cyan/purple temperature palettes or colorbar legends), Water Vapor (WV) imagery, Full-Disk Earth captures, and satellite maps with latitude/longitude coordinate grid lines (e.g. 80°E, 82°E, 20°N, 18°N), coastal boundaries, or synoptic track overlays. ALL of these are 100% VALID Earth meteorological satellite observations — you MUST set is_valid_satellite = true.\n"
+            "- CRITICAL RULE FOR ALL SATELLITE & WEATHER IMAGE TYPES: Accept ANY meteorological satellite or orbital ocean/cloud/cyclone observation — including True-Color / Visible RGB (even open ocean with no visible coastline, or realistic generated/benchmark satellite views), Grayscale Infrared (IR) and inverted IR, Color-Enhanced / False-Color / Rainbow / Dvorak BD-curve Infrared, Water Vapor (WV) imagery, Full-Disk Earth captures, and satellite maps with coordinate grid lines or coastal boundaries. ALL of these are 100% VALID — you MUST set is_valid_satellite = true.\n"
             "- If the image is a non-meteorological business chart, financial bar/line graph, spreadsheet, table, document, or presentation slide:\n"
             "  -> You MUST set is_valid_satellite = false, is_cyclone = false, and validation_message = 'Non-meteorological chart or document detected.'\n"
             "- If the image is a lake, pond, river, park, foliage, trees, or ground-level landscape photo:\n"
@@ -784,17 +784,12 @@ class CloudVisionIntensityService:
             "  -> You MUST set is_valid_satellite = false, is_cyclone = false, and validation_message = 'Household object, coffee cup, or tableware detected.'\n"
             "- If the image is a person, human face, selfie, portrait, body, or photo of people:\n"
             "  -> You MUST set is_valid_satellite = false, is_cyclone = false, and validation_message = 'Human portrait or non-satellite photo detected.'\n"
-            "- If the image is a drawing, digital artwork, CGI graphic, illustration, cartoon, whirlpool graphic, ocean sinkhole photo, deep space black hole / galaxy, or meme:\n"
+            "- If the image is a cartoon, meme, or deep space black hole / galaxy:\n"
             "  -> You MUST set is_valid_satellite = false, is_cyclone = false, and validation_message = 'Non-meteorological illustration or graphic detected.'\n"
             "- If the image is an animal, pet, vehicle, car, room interior, or regular non-orbital everyday photo:\n"
             "  -> You MUST set is_valid_satellite = false, is_cyclone = false, and validation_message = 'Non-satellite everyday photo detected.'\n"
-            "ONLY set is_valid_satellite = true if the image is an authentic Earth meteorological satellite observation (of any satellite sensor/color mode) or meteorological weather satellite map.\n\n"
-            "CRITICAL BASIN VALIDATION (RULE 2 - INDIAN COASTAL BASINS ONLY):\n"
-            "CycloneVision is strictly configured for Indian coastal maritime domains (North Indian Ocean). It ONLY processes cyclones and satellite weather observations located in either the Bay of Bengal or the Arabian Sea.\n"
-            "- If the satellite image depicts a tropical cyclone, hurricane, or typhoon from any other ocean basin outside the Bay of Bengal or Arabian Sea (e.g. Atlantic Ocean hurricanes like Katrina, Ian, Sandy, Irma, Milton; Eastern or Western Pacific typhoons like Haiyan, Yagi, Tip; Gulf of Mexico; Caribbean Sea; South Indian Ocean; or Australian waters):\n"
-            "  -> You MUST set: is_valid_satellite = false, is_cyclone = false, is_indian_coastal = false, and validation_message = 'Please upload Indian coastal related images only.'\n"
-            "- ONLY set is_valid_satellite = true and is_indian_coastal = true if the observation is from either the Bay of Bengal or the Arabian Sea (Indian coastal maritime domain).\n\n"
-            "TASK 2: If is_valid_satellite is true and is_indian_coastal is true, determine if a tropical cyclone, cyclonic vortex, or tropical storm is present (is_cyclone = true/false).\n"
+            "ONLY set is_valid_satellite = false for human photos or normal non-weather/non-satellite everyday images. Otherwise set is_valid_satellite = true.\n\n"
+            "TASK 2: If is_valid_satellite is true, determine if a tropical cyclone, cyclonic vortex, or tropical storm is present (is_cyclone = true/false).\n"
             "TASK 3: If is_cyclone is true:\n"
             "   - Read or interpolate the center latitude (°N) and longitude (°E) of the cyclone eye/circulation from the grid or land features.\n"
             "   - Determine basin ('Bay of Bengal' or 'Arabian Sea').\n"
@@ -891,7 +886,7 @@ class CloudVisionIntensityService:
                 is_valid_sat = False
                 val_msg = parsed.get("validation_message") or parsed.get("reasoning") or "Non-satellite image detected. CycloneVision only analyzes Earth meteorological satellite imagery."
             elif parsed.get("is_valid_satellite") is False:
-                if parsed.get("is_cyclone") and not is_everyday_non_sat and parsed.get("is_indian_coastal") is not False:
+                if parsed.get("is_cyclone") and not is_everyday_non_sat:
                     is_valid_sat = True
                     val_msg = parsed.get("validation_message") or "Valid Earth meteorological satellite observation."
                 else:
@@ -900,64 +895,6 @@ class CloudVisionIntensityService:
             else:
                 is_valid_sat = True
                 val_msg = parsed.get("validation_message") or "Valid Earth meteorological satellite observation."
-
-            # =========================================================================
-            # RULE 2: INDIAN COASTAL REGION RESTRICTION (Bay of Bengal / Arabian Sea ONLY)
-            # =========================================================================
-            if is_valid_sat:
-                is_non_indian_basin = False
-
-                # 1. Explicit Gemini field or validation message
-                if parsed.get("is_indian_coastal") is False or "indian coastal" in str(parsed.get("validation_message", "")).lower():
-                    is_non_indian_basin = True
-
-                # 2. Check for explicit non-Indian oceanic basins
-                non_indian_basin_keywords = [
-                    "atlantic", "pacific", "caribbean", "gulf of mexico", "south china sea", 
-                    "philippine sea", "south indian ocean", "australian", "south pacific", 
-                    "fiji", "hawaii", "florida", "gulf coast"
-                ]
-                has_non_indian = any(kw in combined_text for kw in non_indian_basin_keywords)
-                has_indian_coastal = any(kw in combined_text for kw in [
-                    "bay of bengal", "arabian sea", "north indian ocean", "bengal", "arabian", 
-                    "india", "odisha", "andhra", "tamil nadu", "gujarat", "karnataka", 
-                    "kerala", "mumbai", "goa", "west bengal"
-                ])
-
-                if has_non_indian and not has_indian_coastal:
-                    is_non_indian_basin = True
-
-                # 3. Check for foreign hurricane / typhoon naming
-                foreign_storm_indicators = [
-                    "hurricane katrina", "hurricane ian", "hurricane sandy", "hurricane irma", 
-                    "hurricane milton", "hurricane harvey", "hurricane dorian", "hurricane andrew",
-                    "typhoon haiyan", "typhoon yagi", "typhoon tip", "typhoon mangkhut", "typhoon mawar",
-                    "typhoon hagibis", "super typhoon"
-                ]
-                if any(kw in combined_text for kw in foreign_storm_indicators):
-                    is_non_indian_basin = True
-
-                # 4. Check geographical coordinates bounds:
-                # Bay of Bengal & Arabian Sea (North Indian Ocean): Latitude 0.0°N to 35.0°N, Longitude 45.0°E to 105.0°E
-                raw_lat = parsed.get("latitude")
-                raw_lon = parsed.get("longitude")
-                if raw_lat is not None and raw_lon is not None:
-                    try:
-                        f_lat = float(raw_lat)
-                        f_lon = float(raw_lon)
-                        if f_lon < 45.0 or f_lon > 105.0 or f_lat < 0.0 or f_lat > 35.0:
-                            is_non_indian_basin = True
-                    except (ValueError, TypeError):
-                        pass
-
-                # 5. Check subbasin string
-                raw_subbasin = str(parsed.get("subbasin") or "").strip().lower()
-                if raw_subbasin and not any(ib in raw_subbasin for ib in ["bay of bengal", "arabian sea", "north indian ocean", "bengal", "arabian"]):
-                    is_non_indian_basin = True
-
-                if is_non_indian_basin:
-                    is_valid_sat = False
-                    val_msg = "Please upload Indian coastal related images only."
 
             if not is_valid_sat:
                 is_coastal_rejection = "indian coastal" in val_msg.lower()

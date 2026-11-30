@@ -1,6 +1,8 @@
 import os
 import sys
 import time
+import json
+from datetime import datetime
 
 # Ensure immediate console output flushing
 if hasattr(sys.stdout, 'reconfigure'):
@@ -9,7 +11,7 @@ if hasattr(sys.stderr, 'reconfigure'):
     sys.stderr.reconfigure(line_buffering=True)
 
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, File, UploadFile, HTTPException
+from fastapi import FastAPI, File, UploadFile, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 
 # Ensure app directory is on path
@@ -20,6 +22,7 @@ if APP_DIR not in sys.path:
 from services.ml_service import ml_service
 from services.cloud_vision_service import cloud_vision_service
 from services.db import init_db, get_db
+from services.lighthouse_service import lighthouse_manager
 from routes import detection, intensity, classification, live_map, citizen, track, auth, analysis, fisherman, settings
 
 
@@ -70,6 +73,54 @@ app.include_router(track.router, prefix="/api")
 app.include_router(analysis.router, prefix="/api")
 app.include_router(fisherman.router, prefix="/api")
 app.include_router(settings.router, prefix="/api")
+
+
+@app.websocket("/ws/lighthouse")
+@app.websocket("/api/ws/lighthouse")
+async def websocket_lighthouse_endpoint(websocket: WebSocket, device_id: str = "LIGHTHOUSE_001"):
+    """
+    WebSocket channel for the Digital Lighthouse mobile application.
+    Enables instant bi-directional command delivery and acknowledgement tracking.
+    """
+    await lighthouse_manager.connect(websocket, device_id)
+    try:
+        # Send initial registration acknowledgement to the mobile unit
+        await websocket.send_text(json.dumps({
+            "action": "REGISTERED",
+            "device_id": device_id,
+            "status": "NORMAL",
+            "message": "Connected to CycloSafe Command Center."
+        }))
+
+        while True:
+            data_text = await websocket.receive_text()
+            try:
+                msg = json.loads(data_text)
+                msg_type = msg.get("type") or msg.get("action")
+                if msg_type == "REGISTER":
+                    dev_id = msg.get("device_id", device_id)
+                    await websocket.send_text(json.dumps({
+                        "action": "REGISTERED",
+                        "device_id": dev_id,
+                        "status": "NORMAL",
+                        "timestamp": datetime.utcnow().isoformat()
+                    }))
+                elif msg_type == "ACK":
+                    lighthouse_manager.record_ack(device_id, msg)
+                elif msg_type in ("PING", "HEARTBEAT"):
+                    lighthouse_manager.update_heartbeat(device_id)
+                    await websocket.send_text(json.dumps({
+                        "type": "PONG",
+                        "device_id": device_id,
+                        "timestamp": datetime.utcnow().isoformat()
+                    }))
+            except json.JSONDecodeError:
+                pass
+    except WebSocketDisconnect:
+        lighthouse_manager.disconnect(websocket)
+    except Exception as e:
+        print(f"[Lighthouse WS] Connection exception: {e}")
+        lighthouse_manager.disconnect(websocket)
 
 
 @app.post("/api/analyze")

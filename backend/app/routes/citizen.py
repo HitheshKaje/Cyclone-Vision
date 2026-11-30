@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 from typing import List, Dict, Any, Optional
 
 from services.db import save_alert, get_active_alert, update_siren_state, clear_all_active_alerts
+from services.lighthouse_service import lighthouse_manager
 
 router = APIRouter()
 
@@ -62,6 +63,8 @@ class DetectMarineSectorPayload(BaseModel):
 
 class SirenTogglePayload(BaseModel):
     siren_active: bool
+    siren_type: Optional[str] = "emergency_warning"
+    device_id: Optional[str] = "LIGHTHOUSE_001"
 
 # Verified Historical Cyclones Archive (Official IMD / RSMC Best-Track Archives)
 VERIFIED_HISTORICAL_CYCLONES = [
@@ -350,12 +353,34 @@ async def toggle_lighthouse_siren(payload: SirenTogglePayload):
         ACTIVE_BROADCAST = db_alert
         ACTIVE_BROADCAST["siren_active"] = payload.siren_active
 
+    # Broadcast real-time command to connected Digital Lighthouse devices
+    delivered_count = 0
+    try:
+        command = {
+            "action": "ACTIVATE" if payload.siren_active else "STOP",
+            "device_id": payload.device_id or "LIGHTHOUSE_001",
+            "siren_type": payload.siren_type or "emergency_warning",
+            "timestamp": datetime.utcnow().isoformat()
+        }
+        delivered_count = await lighthouse_manager.broadcast_command(command)
+    except Exception as e:
+        print(f"[Broadcast API] Lighthouse WS broadcast warning: {e}")
+
     status_str = "ACTIVATED" if payload.siren_active else "SILENCED"
     return {
         "success": True,
         "siren_active": payload.siren_active,
-        "message": f"Coastal Lighthouse Siren has been {status_str}."
+        "siren_type": payload.siren_type,
+        "devices_notified": delivered_count,
+        "message": f"Coastal Lighthouse Siren has been {status_str} (delivered to {delivered_count} digital lighthouse units)."
     }
+
+@router.get("/lighthouse/device-status")
+async def get_lighthouse_device_status(device_id: str = "LIGHTHOUSE_001"):
+    """
+    Returns live WebSocket connection and siren status for the mobile Digital Lighthouse unit.
+    """
+    return lighthouse_manager.get_device_info(device_id)
 
 @router.post("/citizen/broadcast/clear")
 async def clear_citizen_broadcast():
@@ -363,6 +388,14 @@ async def clear_citizen_broadcast():
     Admin clears the alert. Sets system back to Normal conditions and silences sirens.
     """
     global ACTIVE_BROADCAST
+    try:
+        await lighthouse_manager.broadcast_command({
+            "action": "STOP",
+            "device_id": "LIGHTHOUSE_001",
+            "timestamp": datetime.utcnow().isoformat()
+        })
+    except Exception as e:
+        print(f"[Broadcast API] Lighthouse WS clear warning: {e}")
     ACTIVE_BROADCAST = {
         "available": True,
         "active": False,

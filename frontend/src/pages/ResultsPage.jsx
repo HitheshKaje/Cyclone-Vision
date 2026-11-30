@@ -22,7 +22,8 @@ import {
   CheckCircle2,
   MapPin,
   Waves,
-  ExternalLink
+  ExternalLink,
+  TowerControl
 } from 'lucide-react';
 import { 
   PieChart, 
@@ -44,7 +45,8 @@ import {
 
 import { 
   detectAffectedMarineSector, 
-  publishCitizenBroadcast 
+  publishCitizenBroadcast,
+  toggleLighthouseSiren
 } from '../citizen/services/citizenApi';
 import { addSystemLog } from '../utils/auditLogger';
 import { getApiBaseUrl } from '../utils/apiConfig';
@@ -129,6 +131,10 @@ const ResultsPage = ({
   const [isDetectingSector, setIsDetectingSector] = useState(false);
   const [isSendingNotification, setIsSendingNotification] = useState(false);
   const [notificationFeedback, setNotificationFeedback] = useState(null);
+  const [isLighthouseAlerting, setIsLighthouseAlerting] = useState(false);
+  const [lighthouseAlertNotice, setLighthouseAlertNotice] = useState(null);
+  const [selectedSirenType, setSelectedSirenType] = useState('emergency_warning');
+  const [isLighthouseSirenPlaying, setIsLighthouseSirenPlaying] = useState(false);
 
   // Automatically determine coastal proximity & maritime risk using existing service logic
   useEffect(() => {
@@ -270,6 +276,73 @@ const ResultsPage = ({
     }
   };
 
+  // Handle Inform to Lighthouse button click (with siren sound selection)
+  const handleLighthouseAlert = (sirenType = selectedSirenType) => {
+    const targetStation = nearestLighthouse || 'Coastal Warning Tower & Lighthouse';
+    const region = affectedRegion || 'Coastal Zone';
+    const signal = warningSignal || (windKt >= 64 ? 'Signal 10 (Great Danger)' : 'Signal 08 (Cyclone Threat)');
+
+    setSelectedSirenType(sirenType);
+    setIsLighthouseAlerting(true);
+    setIsLighthouseSirenPlaying(true);
+
+    const soundLabels = {
+      emergency_warning: 'Emergency Warning',
+      long_blast: 'Long Blast (Foghorn)',
+      short_blast: 'Short Blast',
+      double_blast: 'Double Blast',
+      triple_blast: 'Triple Blast',
+    };
+    const soundLabel = soundLabels[sirenType] || sirenType;
+
+    const notice = `Lighthouse alerted: ${targetStation} (${region}) — ${signal}. Sound: ${soundLabel}`;
+    setLighthouseAlertNotice(notice);
+
+    try {
+      // Dispatch browser custom event for frontend listeners / navbar siren
+      window.dispatchEvent(new CustomEvent('cyclosafe_siren_toggled', { detail: { siren_active: true, siren_type: sirenType } }));
+
+      // Dispatch toggle to citizen API with selected sirenType
+      toggleLighthouseSiren(true, sirenType).catch(err => console.warn('[ResultsPage] Lighthouse API standby notice:', err));
+
+      // Audit log entry
+      addSystemLog({
+        module: 'Lighthouse-Control',
+        level: 'WARNING',
+        event: 'Coastal Lighthouse Alert Triggered',
+        details: `Station: ${targetStation} | Region: ${region} | Sound: ${soundLabel} | Signal: ${signal}`,
+        payload: { targetStation, region, signal, windKt, siren_type: sirenType }
+      });
+    } catch (e) {
+      console.warn('[ResultsPage] Lighthouse alert handler error:', e);
+    } finally {
+      setTimeout(() => setIsLighthouseAlerting(false), 1500);
+    }
+  };
+
+  // Handle Stop/Silence command for Coastal Lighthouse
+  const handleStopLighthouseSiren = () => {
+    setIsLighthouseSirenPlaying(false);
+    setLighthouseAlertNotice('Coastal Lighthouse Siren SILENCED. Station returned to Normal Standby.');
+
+    try {
+      window.dispatchEvent(new CustomEvent('cyclosafe_siren_toggled', { detail: { siren_active: false } }));
+      toggleLighthouseSiren(false).catch(err => console.warn('[ResultsPage] Stop siren notice:', err));
+
+      addSystemLog({
+        module: 'Lighthouse-Control',
+        level: 'INFO',
+        event: 'Coastal Lighthouse Siren Stopped',
+        details: 'Coastal sirens silenced back to normal standby.',
+        payload: { siren_active: false }
+      });
+    } catch (e) {
+      console.warn('[ResultsPage] Stop siren error:', e);
+    }
+
+    setTimeout(() => setLighthouseAlertNotice(null), 5000);
+  };
+
   // Recharts Data Prepare for single analysis
   const confidenceData = [
     { name: 'Confidence', value: confidencePercent != null ? confidencePercent : 0 },
@@ -335,8 +408,8 @@ const ResultsPage = ({
   return (
     <div className="space-y-8 pb-12 w-full max-w-7xl mx-auto">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200/50 dark:border-slate-800">
-        <div>
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-slate-200/50 dark:border-slate-800">
+        <div className="min-w-0">
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
             Analysis Results
           </h1>
@@ -344,12 +417,12 @@ const ResultsPage = ({
             Operational satellite intelligence, coastal risk assessment, and neural model evaluation
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+        <div className="flex flex-nowrap items-center gap-2 shrink-0 overflow-x-auto py-1 self-start lg:self-auto">
           {isCyclone && displayLat != null && (
             <>
               <button
                 onClick={() => setActiveTab('map')}
-                className={`px-3.5 py-2 rounded-xl text-white font-bold text-xs sm:text-sm transition-all flex items-center gap-1.5 cursor-pointer shadow-md active:scale-95 ${
+                className={`px-3 py-2 sm:px-3.5 sm:py-2 rounded-xl text-white font-bold text-xs sm:text-sm transition-all flex items-center gap-1.5 cursor-pointer shadow-md active:scale-95 whitespace-nowrap shrink-0 ${
                   isCompletedCyclone && completeTrack.length > 0
                     ? 'bg-emerald-600 hover:bg-emerald-500 shadow-emerald-500/20'
                     : 'bg-blue-600 hover:bg-blue-500 shadow-blue-500/20'
@@ -365,7 +438,7 @@ const ResultsPage = ({
 
               <button
                 onClick={() => setActiveTab('prediction')}
-                className="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs sm:text-sm transition-all flex items-center gap-1.5 cursor-pointer shadow-md shadow-purple-500/20 active:scale-95"
+                className="px-3 py-2 sm:px-3.5 sm:py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs sm:text-sm transition-all flex items-center gap-1.5 cursor-pointer shadow-md shadow-purple-500/20 active:scale-95 whitespace-nowrap shrink-0"
               >
                 <Navigation size={14} />
                 <span>{isCompletedCyclone ? 'Complete Track Map' : '5-Day Track'}</span>
@@ -373,15 +446,101 @@ const ResultsPage = ({
             </>
           )}
 
+          {/* User Requested: Lighthouse Button */}
+          <button
+            onClick={handleLighthouseAlert}
+            title={`Inform Lighthouse: ${nearestLighthouse || 'Coastal Station'}`}
+            className={`px-3 py-2 sm:px-3.5 sm:py-2 rounded-xl text-white font-bold text-xs sm:text-sm transition-all flex items-center gap-1.5 cursor-pointer shadow-md active:scale-95 whitespace-nowrap shrink-0 ${
+              isLighthouseAlerting 
+                ? 'bg-amber-600 ring-2 ring-amber-400 shadow-amber-500/40' 
+                : 'bg-amber-500 hover:bg-amber-600 dark:bg-amber-600 dark:hover:bg-amber-500 shadow-amber-500/20'
+            }`}
+          >
+            <TowerControl size={14} className={isLighthouseAlerting ? 'animate-bounce' : ''} />
+            <span>Lighthouse</span>
+          </button>
+
           <button
             onClick={() => setActiveTab('analyze')}
-            className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-900 font-bold text-xs sm:text-sm transition-all flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95"
+            className="px-3.5 py-2 sm:px-4 sm:py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-900 font-bold text-xs sm:text-sm transition-all flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95 whitespace-nowrap shrink-0"
           >
             <span>New Analysis</span>
             <ArrowRight size={14} />
           </button>
         </div>
       </div>
+
+      {/* Lighthouse Alert Banner with Sound Selector */}
+      {lighthouseAlertNotice && (
+        <div className="p-4 rounded-2xl border-2 border-amber-500/50 bg-amber-50/90 dark:bg-amber-950/40 text-amber-950 dark:text-amber-100 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-lg transition-all animate-fadeIn">
+          <div className="flex items-start gap-3.5">
+            <div className={`p-2.5 rounded-xl text-white shadow-sm shrink-0 ${isLighthouseSirenPlaying ? 'bg-rose-600 animate-pulse' : 'bg-amber-500'}`}>
+              <TowerControl size={20} className={isLighthouseSirenPlaying ? 'animate-bounce' : ''} />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h4 className="text-sm font-bold text-amber-900 dark:text-amber-200">
+                  Coastal Lighthouse Station Alert
+                </h4>
+                {isLighthouseSirenPlaying && (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white animate-pulse">
+                    SIREN ACTIVE
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-amber-800 dark:text-amber-300 mt-0.5">
+                {lighthouseAlertNotice}
+              </p>
+
+              {/* Sound Selector Buttons */}
+              <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                <span className="text-xs font-bold text-slate-700 dark:text-slate-300 mr-1">Switch Siren Sound:</span>
+                {[
+                  { id: 'emergency_warning', label: 'Emergency Warning', icon: '🚨' },
+                  { id: 'long_blast', label: 'Long Blast', icon: '🌊' },
+                  { id: 'short_blast', label: 'Short Blast', icon: '⚡' },
+                  { id: 'double_blast', label: 'Double Blast', icon: '🔔' },
+                  { id: 'triple_blast', label: 'Triple Blast', icon: '📣' },
+                ].map((sound) => (
+                  <button
+                    key={sound.id}
+                    onClick={() => handleLighthouseAlert(sound.id)}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 shadow-xs ${
+                      selectedSirenType === sound.id && isLighthouseSirenPlaying
+                        ? 'bg-rose-600 text-white ring-2 ring-rose-400 font-bold'
+                        : 'bg-white/80 dark:bg-slate-900/80 hover:bg-amber-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 border border-amber-300 dark:border-slate-700'
+                    }`}
+                    title={`Activate ${sound.label} on mobile lighthouse`}
+                  >
+                    <span>{sound.icon}</span>
+                    <span>{sound.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Action Buttons: Stop Siren & Dismiss */}
+          <div className="flex items-center gap-2 shrink-0 self-end md:self-center">
+            {isLighthouseSirenPlaying && (
+              <button
+                onClick={handleStopLighthouseSiren}
+                className="text-xs font-bold px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white cursor-pointer shadow-md transition-all active:scale-95 flex items-center gap-1"
+                title="Silence mobile siren immediately"
+              >
+                <span>🛑</span>
+                <span>Stop Siren</span>
+              </button>
+            )}
+            <button
+              onClick={() => setLighthouseAlertNotice(null)}
+              className="text-xs font-bold px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 cursor-pointer shadow-xs transition-all"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Invalid Satellite Image Banner */}
       {!isValidSatellite && (
@@ -446,15 +605,67 @@ const ResultsPage = ({
               </div>
             </div>
 
-            {completeTrack.length > 0 && (
-              <button
-                onClick={() => setActiveTab('map')}
-                className="px-4 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold text-xs flex items-center gap-1.5 hover:opacity-90 transition-all cursor-pointer shrink-0 shadow-md"
-              >
-                <Map size={14} />
-                <span>Open Complete Track on Map ({completeTrack.length} Waypoints)</span>
-              </button>
-            )}
+            {(() => {
+              const existingZoomSrc = internetSources.find(
+                (s) => s?.url && s.url.toLowerCase().includes('zoom.earth')
+              );
+              let zoomEarthUrl = existingZoomSrc?.url;
+              if (!zoomEarthUrl) {
+                const rawStormId = (currentAnalysis?.stormId || historicalInfo?.storm_id || '').trim();
+                if (rawStormId) {
+                  zoomEarthUrl = `https://zoom.earth/storms/${rawStormId.toLowerCase()}/`;
+                } else {
+                  const rawName = (currentAnalysis?.cycloneName || historicalInfo?.cyclone_name || '').trim();
+                  const yearMatch = String(
+                    historicalInfo?.year ||
+                    historicalInfo?.formed ||
+                    lifecycleDates?.formed ||
+                    currentAnalysis?.year ||
+                    rawName ||
+                    ''
+                  ).match(/\b(19|20)\d{2}\b/);
+                  const stormYear = yearMatch ? yearMatch[0] : '';
+
+                  const cleanName = rawName
+                    .replace(/\([^)]*\)/g, ' ')
+                    .replace(/\b(19|20)\d{2}\b/g, ' ')
+                    .toLowerCase()
+                    .replace(/\b(super\s+)?(extremely\s+severe\s+|very\s+severe\s+|severe\s+)?(cyclonic\s+storm|cyclone|hurricane|typhoon|storm)\b/gi, '')
+                    .replace(/[^a-z0-9]+/g, '-')
+                    .replace(/^-+|-+$/g, '');
+
+                  const isGeneric = !cleanName || ['unknown', 'active', 'none', 'unnamed', 'live-identified'].includes(cleanName);
+                  if (!isGeneric && stormYear) {
+                    zoomEarthUrl = `https://zoom.earth/storms/${cleanName}-${stormYear}/`;
+                  } else if (!isGeneric) {
+                    zoomEarthUrl = `https://zoom.earth/storms/${cleanName}/`;
+                  } else if (displayLat != null && displayLon != null) {
+                    zoomEarthUrl = `https://zoom.earth/#view=${displayLat},${displayLon},6z`;
+                  } else {
+                    zoomEarthUrl = 'https://zoom.earth/';
+                  }
+                }
+              }
+
+              if (completeTrack.length === 0 && !zoomEarthUrl) return null;
+
+              return (
+                <a
+                  href={zoomEarthUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-4 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold text-xs flex items-center gap-1.5 hover:opacity-90 transition-all cursor-pointer shrink-0 shadow-md"
+                >
+                  <Map size={14} />
+                  <span>
+                    {completeTrack.length > 0
+                      ? `Open Complete Track on Map (${completeTrack.length} Waypoints)`
+                      : 'Open Complete Track on Zoom Earth'}
+                  </span>
+                  <ExternalLink size={12} className="opacity-75" />
+                </a>
+              );
+            })()}
           </div>
 
           {historicalInfo?.summary && (
@@ -1020,7 +1231,7 @@ const ResultsPage = ({
                 ) : (
                   <>
                     <Send size={14} />
-                    <span>Send Citizen Notification</span>
+                    <span>Send Citizen & Fisherman Notification</span>
                   </>
                 )}
               </button>

@@ -83,6 +83,7 @@ export const loginUser = async ({ loginType, identifier, password, roleTarget = 
     } else {
       localStorage.setItem('cyclosafe_user_token', data.token);
       localStorage.setItem('cyclosafe_current_citizen_user', JSON.stringify(data.user));
+      localStorage.removeItem('cyclosafe_selected_port_id');
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('cyclosafe_user_registered', { detail: data.user }));
       }
@@ -219,6 +220,7 @@ export const getUserAuth = () => {
 export const logoutUser = () => {
   localStorage.removeItem('cyclosafe_current_citizen_user');
   localStorage.removeItem('cyclosafe_user_token');
+  localStorage.removeItem('cyclosafe_selected_port_id');
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('cyclosafe_user_logged_out'));
   }

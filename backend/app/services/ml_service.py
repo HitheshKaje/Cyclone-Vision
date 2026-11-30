@@ -472,9 +472,12 @@ class MLService:
         # =========================================================================
         # POSITIVE WHITELIST: Genuine Meteorological Satellite Imagery (All Modalities)
         # =========================================================================
-        # A. Visible/RGB Satellite Image over Ocean & Cloud systems (supports dark marine waters & landmasses)
+        # A. Visible/RGB Satellite Image over Ocean & Cloud systems (supports dark marine waters, landmasses, and calm open ocean)
         if ocean_frac > 0.05 and cloud_frac > 0.05 and cloud_std > 12.0:
             return True, "Valid Earth satellite domain (Oceanic-atmospheric weather observation)."
+
+        if ocean_frac > 0.20 and green_frac < 0.18 and skin_frac < 0.12:
+            return True, "Valid Earth satellite domain (Open ocean / calm marine weather observation)."
 
         # B. Atmospheric Cloud Formation / Cyclone Spiral System
         if cloud_frac > 0.14 and cloud_std > 12.0 and (ocean_frac > 0.01 or gray_std > 26.0) and (green_frac < 0.22 or ocean_frac > 0.05):

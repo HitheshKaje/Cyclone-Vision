@@ -1,34 +1,49 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-import 'controllers/siren_controller.dart';
-import 'screens/admin_dashboard_screen.dart';
-import 'screens/admin_login_screen.dart';
-import 'services/auth_service.dart';
-import 'services/siren_transport.dart';
+import 'controllers/lighthouse_controller.dart';
+import 'screens/digital_lighthouse_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const LighthouseSirenApp());
+
+  // Fix orientation to portrait for optimal lighthouse tower display
+  SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.portraitDown,
+  ]);
+
+  // Immersive edge-to-edge dark system UI
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+      systemNavigationBarColor: Color(0xFF020813),
+      systemNavigationBarIconBrightness: Brightness.light,
+    ),
+  );
+
+  runApp(const DigitalLighthouseApp());
 }
 
-/// Root widget for the Lighthouse Siren Control System application.
-/// Accepts an optional external [controller] for dependency injection in tests.
-class LighthouseSirenApp extends StatefulWidget {
-  const LighthouseSirenApp({
+/// Root widget for the Digital Lighthouse mobile application.
+/// Acts as a responsive digital siren receiver unit for CycloSafe.
+class DigitalLighthouseApp extends StatefulWidget {
+  const DigitalLighthouseApp({
     super.key,
     this.controller,
   });
 
-  final SirenController? controller;
+  final LighthouseController? controller;
 
   @override
-  State<LighthouseSirenApp> createState() => _LighthouseSirenAppState();
+  State<DigitalLighthouseApp> createState() => _DigitalLighthouseAppState();
 }
 
-class _LighthouseSirenAppState extends State<LighthouseSirenApp> {
-  SirenController? _ownedController;
+class _DigitalLighthouseAppState extends State<DigitalLighthouseApp> {
+  LighthouseController? _ownedController;
 
-  SirenController get _effectiveController {
+  LighthouseController get _effectiveController {
     return widget.controller ?? _ownedController!;
   }
 
@@ -36,10 +51,7 @@ class _LighthouseSirenAppState extends State<LighthouseSirenApp> {
   void initState() {
     super.initState();
     if (widget.controller == null) {
-      _ownedController = SirenController(
-        authService: DemoAdminAuthService(),
-        transport: LocalAudioSirenTransport(),
-      );
+      _ownedController = LighthouseController();
     }
   }
 
@@ -51,30 +63,22 @@ class _LighthouseSirenAppState extends State<LighthouseSirenApp> {
 
   @override
   Widget build(BuildContext context) {
-    final SirenController controller = _effectiveController;
-
     return MaterialApp(
-      title: 'Lighthouse Siren Control System',
+      title: 'Digital Lighthouse',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF040D1A),
+        scaffoldBackgroundColor: const Color(0xFF020813),
         colorScheme: const ColorScheme.dark(
           primary: Color(0xFF38BDF8),
           secondary: Color(0xFF0EA5E9),
-          surface: Color(0xFF0A192F),
+          surface: Color(0xFF0F172A),
           error: Color(0xFFEF4444),
         ),
         useMaterial3: true,
       ),
-      home: AnimatedBuilder(
-        animation: controller,
-        builder: (BuildContext context, Widget? child) {
-          if (!controller.isAuthenticated) {
-            return AdminLoginScreen(controller: controller);
-          }
-          return AdminDashboardScreen(controller: controller);
-        },
+      home: DigitalLighthouseScreen(
+        controller: _effectiveController,
       ),
     );
   }

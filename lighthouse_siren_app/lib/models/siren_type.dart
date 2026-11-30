@@ -102,4 +102,20 @@ class SirenSpec {
   static SirenSpec byType(SirenType type) {
     return catalog.firstWhere((spec) => spec.type == type);
   }
+
+  static SirenSpec fromString(String? key) {
+    if (key == null || key.trim().isEmpty) {
+      return byType(SirenType.emergencyWarning);
+    }
+    final normalized = key.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+    for (final spec in catalog) {
+      final nameNorm = spec.label.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+      final typeNorm = spec.type.name.toLowerCase();
+      final cmdNorm = spec.esp32Command.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+      if (normalized == nameNorm || normalized == typeNorm || normalized == cmdNorm) {
+        return spec;
+      }
+    }
+    return byType(SirenType.emergencyWarning);
+  }
 }

@@ -140,7 +140,7 @@ const HomePage = ({
           <div className="space-y-2">
             <div className="flex items-center gap-3">
               <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                Welcome back, {displayName}!
+                {displayName}
               </h1>
               {/* Direct MongoDB Live Connection Pill */}
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">

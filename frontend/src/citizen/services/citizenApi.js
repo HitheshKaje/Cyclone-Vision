@@ -149,13 +149,16 @@ export const publishCitizenBroadcast = async (payload) => {
 /**
  * Toggle coastal lighthouse acoustic siren and flashing beacon ON/OFF
  */
-export const toggleLighthouseSiren = async (sirenActive) => {
+export const toggleLighthouseSiren = async (sirenActive, sirenType = 'emergency_warning') => {
   const baseUrl = getApiBaseUrl();
   try {
     const response = await fetchWithTimeout(`${baseUrl}/api/citizen/broadcast/siren`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ siren_active: sirenActive })
+      body: JSON.stringify({ 
+        siren_active: sirenActive,
+        siren_type: sirenType,
+      })
     });
     if (!response.ok) {
       throw new Error(`HTTP error ${response.status}`);
