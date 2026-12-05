@@ -122,4 +122,19 @@ frontend/.env.*
 lighthouse_siren_app/build/
 lighthouse_siren_app/.dart_tool/
 lighthouse_siren_app/.flutter-plugins*
+.gradle/
+**/.gradle/
+.idea/
+*.iml
+
+# Database Dumps, Backups & Private Scratch Data
+*.bak
+*.dump
+*.sql
+*.bson
+*.pid
+scratch/
+**/.env
+**/.env.*
+!**/.env.example
 
