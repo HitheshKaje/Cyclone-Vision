@@ -1,0 +1,223 @@
+\begin{thebibliography}{25}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Sarkar et~al.(2025)Sarkar, Chaudhuri, Ghosh, and
+  Palit]{sarkar2025lightweight}
+S.~Sarkar, I.~Chaudhuri, A.~Ghosh, and S.~Palit.
+\newblock A lightweight feature extractor framework for tropical cyclone
+  classification in the bay of bengal sub-basin.
+\newblock In \emph{2025 IEEE India Geoscience and Remote Sensing Symposium
+  (InGARSS)}, pages 750--755. IEEE, 2025.
+\newblock \doi{10.1109/INGARSS67683.2025.11583833}.
+
+\bibitem[Lian et~al.(2020)Lian, Dong, Zhang, Pan, and Liu]{lian2020novel}
+Jie Lian, Pingping Dong, Yuping Zhang, Jianguo Pan, and Kehao Liu.
+\newblock A novel data-driven tropical cyclone track prediction model based on
+  cnn and gru with multi-dimensional feature selection.
+\newblock \emph{IEEE Access}, 8:\penalty0 97114--97128, 2020.
+\newblock \doi{10.1109/ACCESS.2020.2992083}.
+
+\bibitem[Gupta and Arthur(2025)]{gupta2025ensemble}
+Dikshant Gupta and Menaka~Pushpa Arthur.
+\newblock Ensemble deep learning models for tropical cyclone intensity
+  prediction using heterogeneous datasets.
+\newblock \emph{Tropical Cyclone Research and Review}, 14:\penalty0 1--12,
+  2025.
+\newblock \doi{10.1016/j.tcrr.2025.02.001}.
+
+\bibitem[Nandal et~al.(2025)Nandal, Mann, Bohra, Aldehim, Elnour, and
+  Allafi]{nandal2025tropical}
+Priyanka Nandal, Prerna Mann, Navdeep Bohra, Ghadah Aldehim, Asma Abbas~Hassan
+  Elnour, and Randa Allafi.
+\newblock Tropical cyclone intensity estimation based on yolo-nas using
+  satellite images in real time.
+\newblock \emph{Alexandria Engineering Journal}, 113:\penalty0 227--241, 2025.
+\newblock \doi{10.1016/j.aej.2024.10.072}.
+
+\bibitem[Wang et~al.(2020)Wang, Xu, Li, and Cheng]{wang2020cnn}
+Chong Wang, Qing Xu, Xiaofeng Li, and Yongcun Cheng.
+\newblock Cnn-based tropical cyclone track forecasting from satellite infrared
+  images.
+\newblock In \emph{2020 IEEE International Geoscience and Remote Sensing
+  Symposium (IGARSS)}, pages 5811--5814. IEEE, 2020.
+\newblock \doi{10.1109/IGARSS39084.2020.9324408}.
+
+\bibitem[Divya~vasantha sena et~al.(2023)Divya~vasantha sena, Sanjay,
+  Julius~Fusic, and Hariprasad]{divyavasanthasena2023cyclone}
+S.~Divya~vasantha sena, B.~Sanjay, S.~Julius~Fusic, and M.~Hariprasad.
+\newblock Cyclone intensity estimation based on deep-learning using insat 3d ir
+  imagery.
+\newblock In \emph{2023 International Conference on Energy, Materials and
+  Communication Engineering (ICEMCE)}, pages 1--6. IEEE, 2023.
+\newblock \doi{10.1109/ICEMCE57940.2023.10434169}.
+
+\bibitem[Swetha et~al.(2024)Swetha, Gogineni, Srinivas, Kumari, Madgi, and
+  Benarji]{swetha2024cyclone}
+K.~Swetha, Neelima Gogineni, Gundeti Srinivas, E.~N.~Vijaya Kumari, Manohar
+  Madgi, and T.~Benarji.
+\newblock Cyclone intensity estimation based on deep learning using insat-3d ir
+  image.
+\newblock In \emph{2024 8th International Conference on I-SMAC (IoT in Social,
+  Mobile, Analytics and Cloud)}, pages 1648--1653. IEEE, 2024.
+\newblock \doi{10.1109/I-SMAC61858.2024.10714758}.
+
+\bibitem[Rakesh and Niranjana(2023)]{rakesh2023cyclone}
+J.~Rakesh and G.~Niranjana.
+\newblock Cyclone intensity estimation using infrared satellite imagery.
+\newblock In \emph{2023 International Conference on Recent Advances in
+  Electrical, Electronics, Ubiquitous Communication, and Computational
+  Intelligence (RAEEUCCI)}, pages 1--5. IEEE, 2023.
+\newblock \doi{10.1109/RAEEUCCI57140.2023.10134032}.
+
+\bibitem[Maskey et~al.(2020)Maskey, Ramachandran, Ramasubramanian, Gurung,
+  Freitag, Kaulfus, Bollinger, Cecil, and Miller]{maskey2020deepti}
+Manil Maskey, Rahul Ramachandran, Muthukumaran Ramasubramanian, Iksha Gurung,
+  Brian Freitag, Aaron Kaulfus, Drew Bollinger, Daniel~J. Cecil, and Jeffrey
+  Miller.
+\newblock Deepti: Deep-learning-based tropical cyclone intensity estimation
+  system.
+\newblock \emph{IEEE Journal of Selected Topics in Applied Earth Observations
+  and Remote Sensing}, 13:\penalty0 4271--4281, 2020.
+\newblock \doi{10.1109/JSTARS.2020.3011907}.
+
+\bibitem[Ascenso et~al.(2024)Ascenso, Palcic, Scoccimarro, and
+  Castelletti]{ascenso2024systematic}
+Guido Ascenso, Giulio Palcic, Enrico Scoccimarro, and Andrea Castelletti.
+\newblock A systematic framework for data augmentation for tropical cyclone
+  intensity estimation using deep learning.
+\newblock \emph{Journal of Geophysical Research: Machine Learning and
+  Computation}, 1\penalty0 (3):\penalty0 e2024JH000206, 2024.
+\newblock \doi{10.1029/2024JH000206}.
+
+\bibitem[Manju et~al.(2025)Manju, Pateriya, Gupta, Tomar, Gupta, and
+  Butkovic]{manju2025convlstm}
+M.~S. Manju, Harsh Pateriya, Rajeev~Kumar Gupta, Deepak~Singh Tomar, Punit
+  Gupta, and Asmir Butkovic.
+\newblock Convlstm-based tropical cyclone intensity estimation and
+  classification using satellite imagery over the north indian ocean.
+\newblock \emph{PLoS ONE}, 20\penalty0 (12):\penalty0 e0330705, 2025.
+\newblock \doi{10.1371/journal.pone.0330705}.
+
+\bibitem[Zhuo and Tan(2021)]{zhuo2021physics}
+Jing-Yi Zhuo and Zhe-Min Tan.
+\newblock Physics-augmented deep learning to improve tropical cyclone intensity
+  and size estimation from satellite imagery.
+\newblock \emph{Monthly Weather Review}, 149\penalty0 (7):\penalty0 2097--2113,
+  2021.
+\newblock \doi{10.1175/MWR-D-20-0333.1}.
+
+\bibitem[Song et~al.(2024)Song, Yang, Li, Peng, and
+  Meng]{song2024probabilistic}
+Tao Song, Kunlin Yang, Xin Li, Shiqiu Peng, and Fan Meng.
+\newblock Probabilistic estimation of tropical cyclone intensity based on
+  multi-source satellite remote sensing images.
+\newblock \emph{Remote Sensing}, 16\penalty0 (4):\penalty0 606, 2024.
+\newblock \doi{10.3390/rs16040606}.
+
+\bibitem[Huang et~al.(2025)Huang, Mu, Zhang, Chan, Zhang, Yan, Chen, and
+  Bai]{huang2025benchmark}
+Cheng Huang, Pan Mu, Jinglin Zhang, Sixian Chan, Shiqi Zhang, Hanting Yan,
+  Shengyong Chen, and Cong Bai.
+\newblock Benchmark dataset and deep learning method for global tropical
+  cyclone forecasting.
+\newblock \emph{Nature Communications}, 16\penalty0 (1):\penalty0 5923, 2025.
+\newblock \doi{10.1038/s41467-025-61087-4}.
+
+\bibitem[Lacheheb(2025)]{lacheheb2025impact}
+Miloud Lacheheb.
+\newblock The impact of tropical cyclones on fishing boats from a global
+  perspective.
+\newblock \emph{Discover Geoscience}, 3\penalty0 (1):\penalty0 174, 2025.
+\newblock \doi{10.1007/s44288-025-00284-6}.
+
+\bibitem[Zhang et~al.(2026)Zhang, Yang, Zhu, Wang, Yu, Xie, Zuo, and
+  Qi]{zhang2026physics}
+Zhe Zhang, Geying Yang, Dongwei Zhu, Yuanyuan Wang, Zhongyang Yu, Xiwang Xie,
+  Xianyu Zuo, and Jin Qi.
+\newblock Physics-guided multi-task network for tropical cyclone intensity
+  prediction based on satellite images.
+\newblock \emph{Journal of King Saud University - Computer and Information
+  Sciences}, 38:\penalty0 796, 2026.
+\newblock \doi{10.1007/s44443-026-01225-0}.
+
+\bibitem[Ambarkar et~al.(2025)Ambarkar, Singh, Gupta, Agrawal, Dhule, and
+  Morris]{ambarkar2025satellite}
+Bhakti Ambarkar, Aman Singh, Piyush Gupta, Rahul Agrawal, Chetan~kumar Dhule,
+  and Nekita~Chavhan Morris.
+\newblock Satellite image driven tropical cyclone intensity classification
+  using convolutional neural network.
+\newblock In \emph{2025 International Conference on Data, Energy and
+  Communication Networks (DECoN)}, pages 1--6. IEEE, 2025.
+\newblock \doi{10.1109/DECON67170.2025.11448085}.
+
+\bibitem[Huang et~al.(2023)Huang, Lu, Zhang, Lin, and
+  Huang]{huang2023transformer}
+Xing Huang, Ping Lu, Bo~Zhang, Yanluan Lin, and Xiaomeng Huang.
+\newblock Transformer aided construction of a long-term tropical cyclone
+  concentric eyewalls dataset.
+\newblock \emph{IEEE Journal of Selected Topics in Applied Earth Observations
+  and Remote Sensing}, 16:\penalty0 1--9, 2023.
+\newblock \doi{10.1109/JSTARS.2023.3281727}.
+
+\bibitem[Zhang et~al.(2021)Zhang, Wang, Ma, and Lu]{zhang2021tropical}
+Chang-Jiang Zhang, Xiao-Jie Wang, Lei-Ming Ma, and Xiao-Qin Lu.
+\newblock Tropical cyclone intensity classification and estimation using
+  infrared satellite images with deep learning.
+\newblock \emph{IEEE Journal of Selected Topics in Applied Earth Observations
+  and Remote Sensing}, 14:\penalty0 2070--2086, 2021.
+\newblock \doi{10.1109/JSTARS.2021.3050767}.
+
+\bibitem[Rahman et~al.(2025)Rahman, Faisal, Mondal, and
+  Rahman]{rahman2025track}
+Sabbir Rahman, M.~Fahim Faisal, Prianka Mondal, and Md.~Mahfuzur Rahman.
+\newblock Tropical cyclone track prediction harnessing deep learning
+  algorithms: A comparative study on the northern indian ocean.
+\newblock \emph{Results in Engineering}, 26:\penalty0 105009, 2025.
+\newblock \doi{10.1016/j.rineng.2025.105009}.
+
+\bibitem[Sahana et~al.(2023)Sahana, Patel, Rehman, Rahaman, Masroor, Imdad, and
+  Sajjad]{sahana2023earlywarning}
+M.~Sahana, P.~P. Patel, S.~Rehman, M.~H. Rahaman, M.~Masroor, K.~Imdad, and
+  H.~Sajjad.
+\newblock Assessing the effectiveness of existing early warning systems and
+  emergency preparedness towards reducing cyclone-induced losses in the
+  sundarban biosphere region, india.
+\newblock \emph{International Journal of Disaster Risk Reduction}, 90:\penalty0
+  103645, 2023.
+\newblock \doi{10.1016/j.ijdrr.2023.103645}.
+
+\bibitem[Lee et~al.(2024)Lee, Im, and Shin]{lee2024explainable}
+Juhyun Lee, Jungho Im, and Yeji Shin.
+\newblock Enhancing tropical cyclone intensity forecasting with explainable
+  deep learning integrating satellite observations and numerical model outputs.
+\newblock \emph{iScience}, 27\penalty0 (6):\penalty0 109905, 2024.
+\newblock \doi{10.1016/j.isci.2024.109905}.
+
+\bibitem[Choo et~al.(2024)Choo, Kim, Lee, Im, and Moon]{choo2024bridging}
+Minki Choo, Yejin Kim, Juhyun Lee, Jungho Im, and Il-Ju Moon.
+\newblock Bridging satellite missions: deep transfer learning for enhanced
+  tropical cyclone intensity estimation.
+\newblock \emph{GIScience \& Remote Sensing}, 61\penalty0 (1):\penalty0
+  2325720, 2024.
+\newblock \doi{10.1080/15481603.2024.2325720}.
+
+\bibitem[Tong et~al.(2023)Tong, Fu, Deng, Huang, Chan, and
+  He]{tong2023estimation}
+Biao Tong, Jiyang Fu, Yaxue Deng, Yongjun Huang, Pakwai Chan, and Yuncheng He.
+\newblock Estimation of tropical cyclone intensity via deep learning techniques
+  from satellite cloud images.
+\newblock \emph{Remote Sensing}, 15\penalty0 (17):\penalty0 4188, 2023.
+\newblock \doi{10.3390/rs15174188}.
+
+\bibitem[Jian et~al.(2023)Jian, Liu, and Zhao]{jian2023probabilistic}
+Zhou Jian, Xuan Liu, and Tianyang Zhao.
+\newblock A probabilistic track model for tropical cyclone risk assessment
+  using multitask learning.
+\newblock \emph{Frontiers in Energy Research}, 11:\penalty0 1277412, 2023.
+\newblock \doi{10.3389/fenrg.2023.1277412}.
+
+\end{thebibliography}

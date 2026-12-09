@@ -1,0 +1,156 @@
+\section{Introduction}
+This chapter presents the experimental evaluation, prototype outputs, and quantitative performance analysis of the CycloSafe tropical cyclone monitoring and coastal safety platform. Conventional cyclone monitoring workflows rely heavily on manual satellite interpretation and fragmented warning channels, making rapid assessment and timely coastal dissemination difficult. CycloSafe addresses this gap by combining deep learning-based cyclone detection, continuous wind speed estimation, spatiotemporal track forecasting, interactive GIS visualization, and bilingual coastal early warning within a unified full-stack application. The following sections describe the benchmark datasets, experimental environment, visual prototype outputs, quantitative accuracy metrics, model comparisons, and practical implications of the observed results.
+
+\section{Dataset Description / Input Description}
+Three specialized meteorological datasets were utilized across the detection, intensity estimation, and trajectory forecasting pipelines of CycloSafe. For binary cyclone detection, a curated satellite image dataset of tropical cyclonic spiral formations and non-cyclonic convective cloud clusters was partitioned using stratified sampling, yielding a held-out evaluation split of 236 satellite images (138 positive cyclone frames and 98 negative non-cyclone frames). Every input image was standardized to $224 \times 224 \times 3$ RGB tensors and normalized using EfficientNet radiometric scaling.
+
+For cyclone intensity estimation, 3,205 satellite infrared and true-color frames spanning 75 historical North Indian Ocean tropical cyclones were curated and labeled with ground-truth Maximum Sustained Surface Wind Speed ($V_{\max}$) in knots. To eliminate storm-level data leakage, partitioning was performed strictly at the storm level, isolating unseen storms into a 383-frame test split. Spatial augmentations including random rotations and flips were applied during training to handle rotational symmetry across cyclone quadrants.
+
+For spatiotemporal trajectory prediction, chronological 6-hourly track records (latitude, longitude, translation velocity, and central pressure) were extracted from the official NOAA IBTrACS v04r01 archive. Sequences were structured into 48-hour lookback windows (8 time-steps) to predict 24-hour to 120-hour forward displacements across a held-out test set of 1,162 storm sequences, with missing observations filtered prior to sequence windowing.
+
+\section{Experimental Setup}
+All experiments, model training runs, and end-to-end system validations were executed in a hybrid local and cloud development environment. Deep learning models were trained in Google Colaboratory using NVIDIA Tesla T4 GPUs (16 GB VRAM), Python 3.10+, and TensorFlow/Keras, alongside Scikit-learn, NumPy, Pandas, and OpenCV for preprocessing and metric computation. Local application integration and inference testing were conducted in Visual Studio Code (VS Code) on Windows 11 using FastAPI, Uvicorn, and MongoDB for the backend, and React.js, Vite, Tailwind CSS, and React Leaflet for the web frontend.
+
+\section{Result Presentation}
+This section presents the operational user interfaces of the CycloSafe platform across its administrative command center, automated satellite analysis, geospatial trajectory mapping, and coastal citizen and fisherman safety portals. Together, these modules demonstrate how deep learning inference and live database synchronization are translated into actionable early warnings for both meteorological operators and vulnerable coastal communities.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth,keepaspectratio]{images/dashboard.png}
+    \caption{CycloSafe Admin Command and Early Warning Control Dashboard}
+    \label{fig:admin_command_dashboard}
+\end{figure}
+
+Figure~\ref{fig:admin_command_dashboard} illustrates the primary Admin Command and Early Warning Control Dashboard, which consolidates real-time operational telemetry—displaying 38 detected cyclones, 28 high-risk areas, 76 total scans, and 98.6\% average confidence—alongside live MongoDB synchronization with the \textit{cyclosafe.analyses} collection, siren standby controls, and the four-stage neural processing pipeline. By unifying detection status, risk counts, and emergency broadcast controls on a single screen, the dashboard enables duty officers to assess regional threats and trigger warnings without switching tools.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth,keepaspectratio]{images/Test.png}
+    \caption{Cyclone Detection and Wind Intensity Analysis Interface}
+    \label{fig:detection_analysis_result}
+\end{figure}
+
+Figure~\ref{fig:detection_analysis_result} presents the Cyclone Detection and Wind Intensity Analysis Interface after uploading a Bay of Bengal satellite observation centered near $15.5^\circ\text{N}, 81.8^\circ\text{E}$. In a single inference pass, the backend executes domain screening, binary classification, and wind regression, yielding a Cyclone Detected outcome at 98.5\% confidence, estimating a maximum sustained wind speed of 65 knots (approximately 120 km/h), and assigning a WMO Severe Cyclonic Storm classification ($\ge 64$ knots) to guide immediate severity triage.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth,keepaspectratio]{images/5days track.png}
+    \caption{Five-Day Tropical Cyclone Track Prediction Map}
+    \label{fig:track_prediction_map}
+\end{figure}
+
+Figure~\ref{fig:track_prediction_map} depicts the Five-Day Tropical Cyclone Track Prediction Map generated by the Bidirectional LSTM trajectory engine on an interactive Leaflet canvas. Originating in the Bay of Bengal ($15.50^\circ\text{N}, 81.80^\circ\text{E}$), the predicted path traces the storm's progression toward inland landfall alongside a shaded forecast uncertainty cone and interactive toggles for street, satellite, and ocean layers, giving coastal planners a clear multi-day preparedness window.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth,keepaspectratio]{images/satellite.png}
+    \caption{India Coastal Cyclone Monitor Live Tactical Map}
+    \label{fig:live_tactical_map}
+\end{figure}
+
+Figure~\ref{fig:live_tactical_map} shows the India Coastal Cyclone Monitor Live Tactical Map, which provides regional situational awareness by overlaying live wind vector fields, active storm radius rings, and $+24\text{h}$ through $+120\text{h}$ forecast markers. Comparative toggles for ICON, GFS, and ECMWF numerical weather prediction guidance layers allow operators to cross-check CycloSafe's neural forecasts against established global meteorological models.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth,keepaspectratio]{images/usermanagement.png}
+    \caption{Coastal Community User Management Module}
+    \label{fig:user_management_module}
+\end{figure}
+
+Figure~\ref{fig:user_management_module} displays the Coastal Community User Management Module, which enables administrators to coordinate targeted alerts for registered coastal residents and fishing vessels. The registry synchronizes vessel records—such as trawlers docked at Malpe Fishery Harbor in Udupi—while exposing live siren standby controls and one-click advisory dispatch actions so warnings reach at-risk maritime groups immediately.
+
+\begin{figure}[H]
+    \centering
+    \makebox[\textwidth][c]{\includegraphics[width=1.06\textwidth,height=0.50\textheight,keepaspectratio]{images/citizen.png}}
+    \caption{Citizen and Fisherman Coastal Safety Portal}
+    \label{fig:citizen_safety_portal}
+\end{figure}
+
+Figure~\ref{fig:citizen_safety_portal} showcases the Citizen and Fisherman Coastal Safety Portal during an active RED threat (167 km/h). The top navigation bar displays a live connection status indicator, an interactive language selector supporting bilingual English and Kannada advisories, and the logged-in citizen profile badge (\textit{Hithesh -- Coastal Citizen (Udupi)}), ensuring personalized regional context. Within the primary alert banner, a Signal 10 \textit{Great Danger} advisory for the Odisha and Bengal coast warns all fishing vessels to return to harbor immediately, accompanied by prominent \textit{Listen to Advisory (Audio)} and \textit{Track on Map} action buttons. Selecting the audio option invokes browser-based text-to-speech synthesis so coastal residents with varying literacy levels can hear urgent instructions clearly without reading dense meteorological tables. In addition, the portal maintains an active WebSocket link and offline Progressive Web App (PWA) audio cache so emergency sirens remain playable even if cellular connectivity degrades during storm landfall. Below the alert banner, three quick-access cards—\textit{Live Coastal Map}, \textit{Weather \& Sea}, and \textit{Emergency SOS}—provide immediate one-tap access to live radar tracking, 7-day coastal forecasts, and Coast Guard 112 emergency helplines, unifying hazard awareness and life-saving response within a single screen.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\textwidth,height=0.60\textheight,keepaspectratio]{images/fisher.png}
+    \caption{Fisherman Harbor Safety and Sea Condition Portal}
+    \label{fig:fisherman_portal}
+\end{figure}
+
+Figure~\ref{fig:fisherman_portal} illustrates the dedicated Fisherman Harbor Safety and Sea Condition Portal configured with the Malpe harbor selector. At the top, a high-contrast \textit{Avoid Going to Sea} danger banner displays the Signal 10 fishing ban alongside a live admin broadcast timestamp (10:41 PM) from the CycloSafe Early Warning Command Center, ensuring that harbor masters and vessel captains immediately see when the latest official directive was issued. Immediately beneath it, the \textit{Active Cyclone Severe} status card reports a wind speed of 166.7 km/h (90 knots), a \textit{Moving towards Coast} trajectory indicator, and a regional threat distance assessment relative to Malpe. Below the cyclone card, four \textit{Coastal Weather \& Sea} telemetry cards separate local harbor conditions—Wind Speed (5 km/h), Wind Direction (N, $354^\circ$), Rainfall (0.0 mm), and Wave Height (0.4 m)—from offshore storm intensity so fishermen are not misled by calm near-shore waters prior to departure. A mobile-friendly bottom navigation bar (\textit{Home}, \textit{Live Map}, \textit{Alerts}, and \textit{Safety}) ensures effortless one-handed operation on smartphones at sea or at the dock.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth,keepaspectratio]{images/system.png}
+    \caption{CycloSafe System Configuration and Health Status View}
+    \label{fig:system_settings_health}
+\end{figure}
+
+Figure~\ref{fig:system_settings_health} presents the CycloSafe System Configuration and Health Status View, enabling operators to verify the FastAPI backend endpoint, inspect active model and dataset metadata, and monitor real-time service health across the Backend API, MongoDB database (\textit{cyclosafe}), and ML inference pipeline to ensure continuous operational readiness.
+
+\section{Performance Analysis}
+The quantitative performance of CycloSafe's machine learning models was evaluated on strictly held-out test splits using standard classification, regression, and geodesic distance metrics.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth,keepaspectratio]{images/metrics.png}
+    \caption{Historical Model Performance and Risk Analytics Dashboard}
+    \label{fig:analytics_metrics_dashboard}
+\end{figure}
+
+Figure~\ref{fig:analytics_metrics_dashboard} presents the Historical Model Performance and Risk Analytics Dashboard, which aggregates longitudinal telemetry across 77 logged scans (39 cyclonic and 38 non-cyclonic). The interface visualizes Accuracy, Precision, Recall, and F1-Score alongside a wind velocity distribution histogram and a multivariate Derived Risk Impact Matrix, allowing operators to audit model reliability and storm severity trends over time.
+
+\subsection{Accuracy / Efficiency Measures}
+For binary cyclone detection on the 236-image test set, the fine-tuned EfficientNetB0 classifier achieved an overall accuracy of 84.75\%, a precision of 94\% ($0.94$), a recall of 73.91\% ($TP = 102$, $FN = 36$), and an F1-score of 0.85. Maintaining 94\% precision is particularly valuable in coastal early warning systems because it minimizes false alarms from eroding public trust.
+
+For intensity estimation on the 383-frame unseen storm test split, the EfficientNetB0-Regression model trained with Huber loss achieved a Mean Absolute Error (MAE) of 10.76 knots, a Root Mean Squared Error (RMSE) of 14.83 knots, and a coefficient of determination ($R^2$) of 0.5629. For multi-day trajectory forecasting across 1,162 IBTrACS test sequences, the Bidirectional LSTM achieved mean Haversine displacement errors of 135.1 km at 24 hours, 264.3 km at 48 hours, 356.9 km at 72 hours, 420.4 km at 96 hours, and 454.8 km at 120 hours. These measures are summarized in Table~\ref{tab:performance_metrics}.
+
+\begin{table}[H]
+\centering
+\caption{Performance Metrics of Proposed CycloSafe Models}
+\label{tab:performance_metrics}
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{|p{3.0cm}|p{4.3cm}|X|p{2.2cm}|}
+\hline
+\textbf{Task} & \textbf{Proposed Model} & \textbf{Evaluation Metric} & \textbf{Observed Value} \\ \hline
+\multirow{4}{=}{Cyclone Detection} & \multirow{4}{*}{EfficientNetB0 (Sigmoid)} & Accuracy & 84.75\% \\ \cline{3-4}
+ & & Precision & 94\% (0.94) \\ \cline{3-4}
+ & & Recall & 73.91\% \\ \cline{3-4}
+ & & F1-Score & 0.85 \\ \hline
+\multirow{3}{=}{Intensity Estimation} & \multirow{3}{*}{EfficientNetB0-Reg (Huber)} & Mean Absolute Error (MAE) & 10.76 knots \\ \cline{3-4}
+ & & Root Mean Squared Error & 14.83 knots \\ \cline{3-4}
+ & & $R^2$ Score & 0.5629 \\ \hline
+\multirow{5}{=}{Trajectory Prediction} & \multirow{5}{*}{Bidirectional LSTM} & 24-Hour Mean Error & 135.1 km \\ \cline{3-4}
+ & & 48-Hour Mean Error & 264.3 km \\ \cline{3-4}
+ & & 72-Hour Mean Error & 356.9 km \\ \cline{3-4}
+ & & 96-Hour Mean Error & 420.4 km \\ \cline{3-4}
+ & & 120-Hour Mean Error & 454.8 km \\ \hline
+\end{tabularx}
+\end{table}
+
+\subsection{Comparison with Other Models}
+To validate the trajectory forecasting architecture, the proposed Bidirectional LSTM was benchmarked against a Kinematic Persistence Baseline and a standard Gated Recurrent Unit (GRU) across all five forecast horizons from 24 hours to 120 hours. As shown in Table~\ref{tab:model_comparison}, the Kinematic Persistence Baseline suffers rapid error accumulation beyond 48 hours, reaching 1,122.4 km at 120 hours due to its inability to model storm recurvature. Both recurrent neural architectures constrain long-horizon drift effectively, with the Bidirectional LSTM consistently outperforming the GRU baseline at every lead time—reducing error by 6.4 km at 24 hours and 7.4 km at 120 hours—owing to its dual-directional temporal representation.
+
+\begin{table}[H]
+\centering
+\caption{Comparison of Trajectory Model Performance Across Forecast Horizons}
+\label{tab:model_comparison}
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{|X|c|c|c|c|c|}
+\hline
+\textbf{Model Architecture} & \textbf{24h Error} & \textbf{48h Error} & \textbf{72h Error} & \textbf{96h Error} & \textbf{120h Error} \\ \hline
+Kinematic Persistence Baseline & 148.1 km & 363.0 km & 604.5 km & 860.6 km & 1122.4 km \\ \hline
+Standard Gated Recurrent Unit (GRU) & 141.5 km & 269.4 km & 363.6 km & 423.8 km & 462.2 km \\ \hline
+Proposed Bidirectional LSTM & 135.1 km & 264.3 km & 356.9 km & 420.4 km & 454.8 km \\ \hline
+\end{tabularx}
+\end{table}
+
+\section{Discussion}
+The experimental results confirm that CycloSafe meets its core design objectives of automated cyclone screening, preliminary intensity estimation, trajectory forecasting, and accessible coastal risk communication. A key operational strength of the detection model is its 94\% precision on the test set, which substantially reduces false alarms that can cause evacuation fatigue among fishermen and coastal residents. The 36 false negatives occurred primarily during weak, formative tropical depressions lacking well-defined spiral banding, which are typically captured in subsequent satellite passes as cloud organization strengthens.
+
+In intensity estimation, achieving an MAE of 10.76 knots across completely unseen North Indian Ocean storms demonstrates competitive performance against manual Dvorak assessments while eliminating inter-analyst subjectivity. However, the moderate $R^2$ score (0.5629) reflects the inherent challenge of predicting rapid intensification solely from single-frame visual cloud morphology without sea surface temperature or vertical wind shear inputs, highlighting the value of larger multi-basin datasets and physics-informed features in future iterations. Recent fine-grained and spatiotemporal infrared intensity architectures such as those proposed by Zhang et al.~\cite{zhang2022finegrained,zhang2022spatiotemporal,zhang2024tcicscrnet} similarly highlight that incorporating multi-scale spatial features and temporal cloud evolution improves wind-speed regression beyond single-frame CNN baselines. Furthermore, the Bidirectional LSTM trajectory errors (135.1 km at 24h to 454.8 km at 120h) establish a practical multi-day advisory window for maritime vessels and coastal authorities, while the React Leaflet map, bilingual TTS advisories, and WebSocket siren dispatch bridge the gap between AI inference and real-world coastal safety.
+
+\section{Summary}
+This chapter presented the experimental evaluation and prototype results of the CycloSafe system. Section~5.2 documented the satellite detection, intensity regression, and IBTrACS trajectory datasets, while Section~5.3 detailed the Google Colab and local VS Code experimental setup. Section~5.4 showcased the operational AI detection dashboard, administrative user management portal, and citizen safety interface. Section~5.5 quantified model performance—confirming 84.75\% detection accuracy with 94\% precision, 10.76-knot intensity MAE, and superior 24h--120h Bi-LSTM track accuracy over GRU and kinematic baselines—followed by an analytical discussion in Section~5.6. The final conclusions and future enhancements of this dissertation are presented in Chapter~6.

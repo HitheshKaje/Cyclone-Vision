@@ -1,0 +1,325 @@
+
+\section{Design Process}
+The design phase of CycloSafe followed a structured, iterative engineering approach aimed at bridging the gap between raw meteorological satellite telemetry and actionable coastal early warning. Conventional tropical cyclone monitoring relies heavily on manual Dvorak interpretation of cloud formations and infrared temperature patterns, which demands specialized expertise, introduces analyst-to-analyst variability, and delays rapid assessment when large volumes of satellite imagery must be screened. Furthermore, existing tools rarely unify automated cyclone detection, wind intensity estimation, trajectory forecasting, interactive GIS map visualization, and localized coastal safety alerts within a single accessible platform. To address these limitations, the design evolved from an analysis of functional and non-functional requirements toward a modular, decoupled architecture capable of independent model evaluation and real-time web delivery.
+
+During conceptual modeling, alternative deep learning backbones and architectural patterns were evaluated against latency, accuracy, and deployment constraints. While heavier architectures such as VGG-16 and ResNet-50 offer strong spatial feature extraction, EfficientNetB0 was selected as the core convolutional backbone because its compound scaling balances representational accuracy with low inference latency suitable for CPU and mid-tier GPU servers. Similarly, cyclone detection and wind speed estimation were separated into two dedicated neural modules rather than a single multi-task network so that classification thresholds can be tuned independently to suppress false alarms without degrading continuous wind regression. For multi-day track forecasting, a Bidirectional Long Short-Term Memory (Bi-LSTM) network was chosen over simple kinematic extrapolation to capture non-linear recurvature patterns from chronological coordinate sequences.
+
+The resulting operational pipeline translates these conceptual choices into five sequential stages, as illustrated in the Level-1 workflow diagram in Figure~\ref{fig:level1_workflow}. In the first stage, multi-spectral and infrared (IR) satellite observations from geostationary platforms such as INSAT-3D/3DR and NOAA are ingested, cropped, centered, and rescaled to uniform spatial dimensions of $224 \times 224$ pixels. To eliminate sensor noise and normalize radiometric variance across observation periods, Min-Max pixel intensity normalization is applied:
+
+$$I_{\text{norm}}(x, y) = \frac{I(x, y) - I_{\min}}{I_{\max} - I_{\min}}$$
+
+To achieve invariance to rotational cyclone geometry across hemispheres, spatial data augmentations are introduced during training, and dataset variance is stabilized through standard z-score normalization across spectral channels:
+
+$$\hat{I}(x, y) = \frac{I_{\text{norm}}(x, y) - \mu}{\sigma}$$
+
+Frames failing integrity validation or lacking calibrated dimensions are filtered out before downstream inference. In the second stage, preprocessed satellite frames pass through the fine-tuned EfficientNetB0 binary classifier to distinguish cyclonic spiral formations from non-cyclonic convective cloud clusters. The network is optimized using Binary Cross-Entropy (BCE) loss:
+
+$$\mathcal{L}_{\text{BCE}} = -\frac{1}{N} \sum_{i=1}^{N} \Big[ y_i \log(\hat{y}_i) + (1 - y_i) \log(1 - \hat{y}_i) \Big]$$
+
+where $y_i \in \{0, 1\}$ denotes the ground-truth label and $\hat{y}_i \in [0, 1]$ denotes the predicted sigmoid probability. Predictions scoring below the operational decision threshold $\tau_{\text{det}} = 0.50$ are classified as non-cyclonic disturbances and terminated from the alert pipeline to prevent false coastal alarms.
+
+In the third stage, confirmed cyclonic frames are routed to a dedicated convolutional regression network that analyzes the morphology of the Central Dense Overcast (CDO) and eyewall symmetry to estimate Maximum Sustained Surface Wind Speed ($V_{\max}$) in knots. The regression model minimizes the error against official best-track meteorological archives using Mean Squared Error (MSE) and Huber formulations:
+
+$$\mathcal{L}_{\text{MSE}} = \frac{1}{M} \sum_{j=1}^{M} \big( V_j - \hat{V}_j \big)^2$$
+
+where $V_j$ is the ground-truth wind speed in knots and $\hat{V}_j$ is the predicted continuous scalar, dynamically converted to metric velocity using $V_{\text{km/h}} = 1.852 \times \hat{V}_{\text{kt}}$. In the fourth stage, chronological latitude ($\phi$) and longitude ($\lambda$) vectors are processed through a recurrent LSTM sequence model whose hidden state transition is governed by:
+
+$$\mathbf{h}_t = \tanh\big(\mathbf{W}_h \mathbf{h}_{t-1} + \mathbf{W}_x \mathbf{s}_t + \mathbf{b}\big)$$
+
+where $\mathbf{s}_t = [\phi_t, \lambda_t]^T$ is the spatial coordinate state vector at time-step $t$. Geodesic displacement error over the forecasted track is evaluated via the Haversine distance metric:
+
+$$d = 2R \arcsin \left( \sqrt{\sin^2\left(\frac{\Delta \phi}{2}\right) + \cos(\phi_1)\cos(\phi_2)\sin^2\left(\frac{\Delta \lambda}{2}\right)} \right)$$
+
+where $R = 6371\text{ km}$ is the mean Earth radius. In the final stage, estimated wind speeds are evaluated through a deterministic three-tier World Meteorological Organization (WMO) rule engine:
+
+$$
+\text{Category} = 
+\begin{cases} 
+\text{Tropical Depression (TD)}, & V_{\max} < 34\text{ kt } (31\text{--}61\text{ km/h}) \\
+\text{Tropical Storm (TS)}, & 34\text{ kt} \le V_{\max} < 64\text{ kt } (62\text{--}118\text{ km/h}) \\
+\text{Tropical Cyclone (TC)}, & V_{\max} \ge 64\text{ kt } (\ge 119\text{ km/h})
+\end{cases}
+$$
+
+The resulting telemetry, risk classifications, and safety advisories are persisted and served asynchronously to the web dashboard and connected lighthouse siren clients.
+
+\begin{figure}[H]
+    \centering
+       
+    \resizebox{0.96\textwidth}{!}{\begin{tikzpicture}[node distance=0.55cm, box/.style={rectangle, draw=black!85, thick, fill=white, text width=3.5cm, minimum height=0.65cm, align=center, font=\footnotesize, inner sep=5pt}, smallbox/.style={rectangle, draw=black!85, thick, fill=white, text width=2.4cm, minimum height=0.6cm, align=center, font=\footnotesize, inner sep=4pt}, pill/.style={rectangle, rounded corners=9pt, draw=black!85, thick, fill=white, minimum width=2.2cm, minimum height=0.6cm, align=center, font=\footnotesize\bfseries}, dec/.style={diamond, aspect=1.9, draw=black!85, thick, fill=white, text width=1.6cm, align=center, font=\footnotesize, inner sep=1pt}, db/.style={cylinder, shape border rotate=90, draw=black!85, thick, fill=white, aspect=0.25, minimum width=2.6cm, minimum height=1.1cm, align=center, font=\footnotesize, inner sep=4pt}, container/.style={draw=black!85, thick, inner xsep=16pt, inner ysep=12pt}, arrow/.style={-{Stealth[length=2mm]}, thick, draw=black!85}, darrow/.style={-{Stealth[length=2mm]}, dashed, thick, draw=black!85}] \node[font=\footnotesize\bfseries] (atitle) at (0, 0) {ADMIN WORKFLOW}; \node[box, text width=2.6cm, below=0.35cm of atitle] (alogin) {Admin Login}; \node[dec, below=0.5cm of alogin] (avalid) {Valid Login?}; \node[box, text width=2.8cm, below=0.55cm of avalid] (adash) {Admin Dashboard}; \node[box, text width=3.1cm, below=0.55cm of adash] (aupload) {Upload Satellite Image}; \node[box, text width=3.6cm, below=0.55cm of aupload] (aiml) {\textbf{AI/ML Analysis:}\\Cyclone Detection,\\Intensity Estimation \&\\5-Day Track Prediction}; \node[box, text width=3.3cm, below=0.55cm of aiml] (ashow) {Show Results on\\Dashboard and Map}; \node[box, text width=3.3cm, below=0.55cm of ashow] (apub) {Review and Publish\\Information and Alerts}; \node[db, below=0.65cm of apub] (mongo) {MongoDB\\Store Analysis\\Results}; \node[pill, minimum width=2.0cm, below=0.55cm of mongo] (aend) {END}; \draw[arrow] (alogin) -- (avalid); \draw[arrow] (avalid.east) -- ++(0.6,0) coordinate (aloop) |- node[pos=0.25, right, font=\scriptsize] (ano) {No} (alogin.east); \draw[arrow] (avalid) -- node[right, font=\scriptsize] {Yes} (adash); \draw[arrow] (adash) -- (aupload); \draw[arrow] (aupload) -- (aiml); \draw[arrow] (aiml) -- (ashow); \draw[arrow] (ashow) -- (apub); \draw[arrow] (apub) -- (mongo); \draw[arrow] (mongo) -- (aend); \node[container, fit=(atitle)(alogin)(avalid)(ano)(aiml)(aend)] (adminbox) {}; \node[font=\footnotesize\bfseries] (acctitle) at (-7.2, -3.5) {APPLICATION ACCESS}; \node[pill, below=0.4cm of acctitle] (start) {START}; \node[smallbox, below=0.5cm of start] (open) {\textbf{Open CycloSafe}}; \node[dec, below=0.5cm of open] (ltype) {Login Type?}; \draw[arrow] (start) -- (open); \draw[arrow] (open) -- (ltype); \node[container, fit=(acctitle)(start)(open)(ltype)] (accbox) {}; \node[font=\footnotesize\bfseries] (utitle) at (7.8, -4.8) {USER WORKFLOW}; \node[box, text width=2.6cm, below=0.35cm of utitle] (ulogin) {User Login}; \node[dec, below=0.5cm of ulogin] (uvalid) {Valid Login?}; \node[box, text width=2.8cm, below=0.55cm of uvalid] (udash) {User Dashboard}; \node[box, text width=3.5cm, below=0.55cm of udash] (uview) {View Published\\Information, 5-Day Track\\Map, and Safety Alerts}; \node[pill, minimum width=2.0cm, below=0.55cm of uview] (uend) {END}; \draw[arrow] (ulogin) -- (uvalid); \draw[arrow] (uvalid.east) -- ++(0.6,0) coordinate (uloop) |- node[pos=0.25, right, font=\scriptsize] (uno) {No} (ulogin.east); \draw[arrow] (uvalid) -- node[right, font=\scriptsize] {Yes} (udash); \draw[arrow] (udash) -- (uview); \draw[arrow] (uview) -- (uend); \node[container, fit=(utitle)(ulogin)(uvalid)(uno)(uview)(uend)] (userbox) {}; \draw[arrow] (ltype.east) -- ([xshift=1.0cm]accbox.east |- ltype.east) node[above, font=\scriptsize] {Admin} |- (aiml.west); \draw[arrow] (ltype.south) -- ([yshift=-0.75cm]ltype.south |- adminbox.south) -- node[above, pos=0.35, font=\scriptsize] {User} ([xshift=-0.65cm, yshift=-0.75cm]userbox.west |- adminbox.south) |- (uview.west); \draw[darrow] (apub.east) -- ([xshift=1.4cm]adminbox.east |- apub.east) |- (udash.west); \node[font=\scriptsize, align=center, fill=white, inner sep=2pt] at ([xshift=1.4cm, yshift=0.55cm]adminbox.east |- apub.east) {Published\\information\\to User\\Dashboard}; \end{tikzpicture}}     \caption{Level-1 Workflow Diagram of the Proposed CycloSafe System}
+    \label{fig:level1_workflow}
+\end{figure}
+
+\section{System Architecture and Components}
+The system architecture of CycloSafe is organized into a four-tier modular framework comprising the Presentation Layer, the Application and API Layer, the Machine Learning Inference Layer, and the Data Persistence Layer. This separation of concerns ensures that computationally intensive deep learning inference, real-time WebSocket alert broadcasting, and responsive user visualization operate cleanly without tight coupling. The hardware and software specifications required to support this architecture during training, inference, and deployment are summarized in Table~\ref{tab:hardware_requirements} and Table~\ref{tab:software_requirements}, respectively.
+
+\begin{table}[H]
+\centering
+\caption{Hardware Requirements}
+\label{tab:hardware_requirements}
+\renewcommand{\arraystretch}{1.5}
+\begin{tabularx}{\textwidth}{|p{4cm}|X|}
+\hline
+\textbf{Component / Tool} & \textbf{Specification / Details} \\ \hline
+Processor & Multi-core 64-bit CPU (Intel Core i5/i7/i9 or AMD Ryzen 5/7 or higher) \\ \hline
+\makecell[l]{System Memory\\(RAM)} & 16 GB RAM minimum; 32 GB recommended for large batch processing  \\ \hline
+Storage Capacity & 256 GB SSD (Solid State Drive) for model initialization and dataset storage \\ \hline
+GPU Acceleration & Dedicated NVIDIA GPU (GTX 1650 or higher, RTX series, or Google Colab T4) \\ \hline
+Network Interface & High-speed internet connection for satellite data access and dataset downloads \\ \hline
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Software Requirements}
+\label{tab:software_requirements}
+\renewcommand{\arraystretch}{1.5}
+\begin{tabularx}{\textwidth}{|p{4cm}|X|}
+\hline
+\textbf{Component / Tool} & \textbf{Specification / Details} \\ \hline
+Operating System & Windows 11 \\ \hline
+Programming Languages & Python 3.10+ and JavaScript \\ \hline
+Frontend Technologies & React.js, Vite, and Tailwind CSS \\ \hline
+Backend Framework & Python FastAPI \\ \hline
+Deep Learning Framework & TensorFlow/Keras \\ \hline
+Machine Learning Library & Scikit-learn \\ \hline
+Image Processing & OpenCV \\ \hline
+Data Processing & NumPy and Pandas \\ \hline
+Database & MongoDB \\ \hline
+Mapping Library & React Leaflet \\ \hline
+Development Environment & Visual Studio Code and Google Colab \\ \hline
+\end{tabularx}
+\end{table}
+
+Within this architectural framework, CycloSafe is decomposed into five specialized, interconnected software components that collaborate to deliver end-to-end cyclone monitoring and coastal safety awareness.
+
+\subsection{Satellite Image Acquisition and Preprocessing Component}
+This component manages the ingestion and standardization of raw multi-spectral and infrared satellite imagery uploaded by system operators. Using OpenCV and NumPy, it validates file formats, resizes input matrices to a uniform $224 \times 224 \times 3$ RGB tensor shape, and applies radiometric pixel normalization. During training, spatial augmentations including rotations and flips are applied to improve generalization across varying storm orientations before tensor dispatch to the neural models.
+
+\subsection{Cyclone Detection Component}
+The Cyclone Detection Component employs a fine-tuned EfficientNetB0 convolutional neural network with a sigmoid output head for high-sensitivity binary classification. It extracts hierarchical spatial features from convective cloud bands to classify uploaded observations into cyclone or no-cyclone categories. By enforcing a calibrated confidence threshold, this component prevents benign cloud clusters from triggering unnecessary coastal alert workflows.
+
+\subsection{Cyclone Intensity Estimation and Trajectory Component}
+When a cyclonic disturbance is confirmed, this component quantifies storm severity in terms of Maximum Sustained Surface Wind Speed ($V_{\max}$) in both knots and kilometers per hour using a dedicated EfficientNetB0 regression network trained with Huber loss. Alongside intensity estimation, the Bidirectional LSTM trajectory engine processes historical latitude-longitude sequences to project multi-day storm tracks and landfall risk corridors, mapping the combined outputs to WMO threat tiers.
+
+\subsection{Map Visualization and Safety Information Component}
+Built using React.js, Tailwind CSS, and React Leaflet GIS layers, the presentation component projects cyclone eye coordinates, verified historical storm tracks, and maritime danger perimeters onto an interactive map. To maximize accessibility for fishermen and coastal residents, it integrates localized English and Kannada text-to-speech (TTS) audio advisories, port warning signal guides, and emergency preparedness checklists, supported by offline IndexedDB caching.
+
+\subsection{Web Application and Backend Integration Component}
+The integration backbone connects the user interface, mobile siren units, and machine learning engines through an asynchronous Python FastAPI server. FastAPI exposes RESTful endpoints for image analysis, historical track retrieval, and alert management, while maintaining persistent WebSocket channels to broadcast real-time siren triggers to connected coastal lighthouse units. MongoDB serves as the primary document store for analysis logs, alert histories, and station statuses.
+
+\section{Design Diagrams}
+Design diagrams provide a formal visual representation of both the static structure and dynamic runtime behaviour of CycloSafe prior to implementation. By modelling actor interactions, object-oriented class hierarchies, chronological message exchanges, and decision workflows, these diagrams verify that all functional requirements are satisfied and that interfaces between the frontend, backend, and machine learning pipelines remain consistent. Because CycloSafe is a software and AI-driven web and mobile monitoring platform without custom electronic circuit hardware, the design is represented through Use Case, Class, Sequence, and Activity diagrams in the subsections below.
+
+\subsection{Use Case Diagram}
+The Use Case Diagram in Figure~\ref{fig:use_case_diagram} illustrates how external actors interact with the core services of the CycloSafe platform. Three primary actors are modeled: the Meteorological Operator (or Administrator), the Coastal Citizen or Fisherman, and the Lighthouse Siren Unit. The operator interacts with analytical workflows including uploading satellite imagery, triggering AI cyclone detection and wind intensity estimation, forecasting storm trajectories, and dispatching coastal warnings. Coastal citizens access the public dashboard to inspect interactive GIS cyclone tracks, review safety advisories, and listen to localized English and Kannada TTS alerts. The automated Lighthouse Siren Unit subscribes to real-time WebSocket broadcasts to activate acoustic alarms when high-severity threats are confirmed.
+
+\begin{figure}[H]
+\centering
+
+\resizebox{0.92\textwidth}{!}{\begin{tikzpicture}[actor/.style={rectangle, draw=black!85, thick, rounded corners=3pt, fill=white, text width=3.0cm, align=center, font=\small\bfseries, inner sep=6pt}, usecase/.style={ellipse, draw=black!85, thick, fill=white, text width=4.6cm, align=center, font=\small, minimum height=0.85cm, inner sep=3pt}, conn/.style={thick, draw=black!80}, inc/.style={-{Stealth[length=2.2mm]}, dashed, thick, draw=black!80}] \node[usecase] (uc1) at (0, 3.7) {Upload Satellite Image}; \node[usecase] (uc2) at (0, 2.35) {Detect Cyclone\\(EfficientNetB0)}; \node[usecase] (uc3) at (0, 0.95) {Estimate Wind Intensity}; \node[usecase] (uc4) at (0, -0.45) {Predict Cyclone Trajectory}; \node[usecase] (uc5) at (0, -1.8) {View Interactive GIS Map}; \node[usecase] (uc6) at (0, -3.15) {Access Multilingual\\TTS Advisories}; \node[usecase] (uc7) at (0, -4.35) {Dispatch / Receive Siren Alert}; \node[actor] (op) at (-6.0, 1.4) {Meteorological\\Operator /\\Admin}; \node[actor] (cit) at (-6.0, -3.75) {Coastal Citizen /\\Fisherman}; \node[actor] (lhu) at (6.0, -4.35) {Lighthouse\\Siren Unit}; \draw[conn] (op.east) -- (uc1.west); \draw[conn] (op.east) -- (uc2.west); \draw[conn] (op.east) -- (uc3.west); \draw[conn] (op.east) -- (uc4.west); \draw[conn] (op.east) -- (uc5.west); \draw[conn] (cit.east) -- (uc6.west); \draw[conn] (cit.east) -- (uc7.west); \draw[conn, -{Stealth[length=2.2mm]}] (uc7.east) -- (lhu.west); \draw[inc] (uc2.east) to[bend left=35] node[right, font=\footnotesize] {$\langle\langle$include$\rangle\rangle$} (uc3.east); \end{tikzpicture}} \caption{Use Case Diagram of the CycloSafe System}
+\label{fig:use_case_diagram}
+\end{figure}
+
+\subsection{Class Diagram}
+The Class Diagram in Figure~\ref{fig:class_diagram} defines the static object-oriented structure of the backend inference engine, API controller, and persistence layer. The FastAPIController acts as the central orchestrator, aggregating instances of SatellitePreprocessor, CycloneDetector, IntensityEstimator, TrajectoryPredictor, and AlertDispatcher. Upon receiving an image upload, SatellitePreprocessor produces normalized tensors consumed by CycloneDetector and IntensityEstimator, both of which encapsulate loaded TensorFlow/Keras weights. Confirmed threat metrics are evaluated by AlertDispatcher against WMO thresholds and persisted through MongoDBRepository, ensuring clean modularity and separation of responsibilities.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.92\textwidth}{!}{%
+\begin{tikzpicture}[
+    classbox/.style={
+        rectangle,
+        draw=black!85,
+        thick,
+        fill=white,
+        inner sep=0pt
+    },
+    assoc/.style={-{Stealth[length=2.5mm]}, thick, draw=black!80}
+]
+    \renewcommand{\arraystretch}{1.25}
+
+    % Central Controller (Top)
+    \node[classbox] (ctrl) at (0, 6.4) {%
+        \begin{tabular}{l}
+            \multicolumn{1}{c}{\textbf{\small FastAPIController}} \\ \hline
+            \footnotesize - app: FastAPI \\
+            \footnotesize - activeSockets: List[WebSocket] \\ \hline
+            \footnotesize + analyzeImage(file): JSON \\
+            \footnotesize + getHistoricalTracks(): List \\
+            \footnotesize + triggerSiren(alert): Status
+        \end{tabular}%
+    };
+
+    % Row 2 (Left & Right)
+    \node[classbox] (prep) at (-4.8, 2.0) {%
+        \begin{tabular}{l}
+            \multicolumn{1}{c}{\textbf{\small SatellitePreprocessor}} \\ \hline
+            \footnotesize - targetSize: (224, 224) \\
+            \footnotesize - normRange: [0, 1] \\ \hline
+            \footnotesize + loadImage(bytes): ndarray \\
+            \footnotesize + normalize(img): Tensor
+        \end{tabular}%
+    };
+
+    \node[classbox] (det) at (4.8, 2.0) {%
+        \begin{tabular}{l}
+            \multicolumn{1}{c}{\textbf{\small CycloneDetector}} \\ \hline
+            \footnotesize - model: EfficientNetB0 \\
+            \footnotesize - threshold: float = 0.50 \\ \hline
+            \footnotesize + predict(tensor): (bool, float)
+        \end{tabular}%
+    };
+
+    % Row 3 (Left & Right)
+    \node[classbox] (est) at (-4.8, -2.2) {%
+        \begin{tabular}{l}
+            \multicolumn{1}{c}{\textbf{\small IntensityEstimator}} \\ \hline
+            \footnotesize - model: EfficientNetB0\_Reg \\
+            \footnotesize - loss: HuberLoss \\ \hline
+            \footnotesize + estimateWind(tensor): float \\
+            \footnotesize + classifyWMO(knots): str
+        \end{tabular}%
+    };
+
+    \node[classbox] (traj) at (4.8, -2.2) {%
+        \begin{tabular}{l}
+            \multicolumn{1}{c}{\textbf{\small TrajectoryPredictor}} \\ \hline
+            \footnotesize - model: BiLSTM \\
+            \footnotesize - horizonHours: int = 120 \\ \hline
+            \footnotesize + forecastTrack(coords): List \\
+            \footnotesize + haversineErr(p1, p2): float
+        \end{tabular}%
+    };
+
+    % Row 4 (Left & Right)
+    \node[classbox] (alert) at (-4.8, -6.4) {%
+        \begin{tabular}{l}
+            \multicolumn{1}{c}{\textbf{\small AlertDispatcher}} \\ \hline
+            \footnotesize - wsClients: Set[WebSocket] \\
+            \footnotesize - ttsLanguages: [en, kn] \\ \hline
+            \footnotesize + broadcastSiren(level): void \\
+            \footnotesize + generateAdvisory(cat): str
+        \end{tabular}%
+    };
+
+    \node[classbox] (db) at (4.8, -6.4) {%
+        \begin{tabular}{l}
+            \multicolumn{1}{c}{\textbf{\small MongoDBRepository}} \\ \hline
+            \footnotesize - client: AsyncIOMotorClient \\
+            \footnotesize - collection: Collection \\ \hline
+            \footnotesize + saveAnalysis(record): ID \\
+            \footnotesize + fetchRecentLogs(): List
+        \end{tabular}%
+    };
+
+    % Clean Central Spine & Orthogonal Branches
+    \draw[thick, draw=black!80] (ctrl.south) -- (0, -6.4);
+    \draw[assoc] (0, 2.0) -- (prep.east);
+    \draw[assoc] (0, 2.0) -- (det.west);
+    \draw[assoc] (0, -2.2) -- (est.east);
+    \draw[assoc] (0, -2.2) -- (traj.west);
+    \draw[assoc] (0, -6.4) -- (alert.east);
+    \draw[assoc] (0, -6.4) -- (db.west);
+\end{tikzpicture}%
+}
+\caption{Class Diagram of the CycloSafe Backend and ML Modules}
+\label{fig:class_diagram}
+\end{figure}
+
+\subsection{Sequence Diagram}
+The Sequence Diagram in Figure~\ref{fig:sequence_diagram} depicts the chronological flow of messages across system objects during a live satellite image analysis request. The interaction begins when the Operator uploads a satellite frame through the React Frontend, which issues an asynchronous HTTP POST request to the FastAPI Backend. The backend invokes the Preprocessing and Detection Engine; if a cyclone is confirmed ($\hat{y} \ge 0.50$), the backend sequentially requests continuous wind speed estimation and WMO category mapping from the Intensity Engine. Finally, the backend stores the complete analysis record in MongoDB, broadcasts an alert payload over WebSockets to the Lighthouse Siren Unit when severe thresholds are met, and returns the structured JSON response for visualization on the dashboard.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.98\textwidth}{!}{%
+\begin{tikzpicture}[
+    lifeline/.style={draw=black!80, thick, fill=white, minimum width=2.3cm, minimum height=0.75cm, align=center, font=\scriptsize\bfseries},
+    msg/.style={-{Stealth[length=2.3mm]}, thick},
+    ret/.style={-{Stealth[length=2.3mm]}, dashed, thick}
+]
+    % Lifelines
+    \node[lifeline] (u) at (0, 0) {Operator};
+    \node[lifeline] (fe) at (3.2, 0) {React Frontend};
+    \node[lifeline] (be) at (6.4, 0) {FastAPI Backend};
+    \node[lifeline] (ml) at (9.8, 0) {ML Engines};
+    \node[lifeline] (db) at (13.0, 0) {MongoDB};
+    \node[lifeline] (ws) at (16.0, 0) {Siren Unit};
+
+    % Vertical dashed lines
+    \foreach \x in {0, 3.2, 6.4, 9.8, 13.0, 16.0} {
+        \draw[dashed, gray] (\x, -0.4) -- (\x, -8.2);
+    }
+
+    % Messages
+    \draw[msg] (0, -1.1) -- node[above, font=\scriptsize] {1: Upload Image} (3.2, -1.1);
+    \draw[msg] (3.2, -1.8) -- node[above, font=\scriptsize] {2: POST /analyze} (6.4, -1.8);
+    \draw[msg] (6.4, -2.5) -- node[above, font=\scriptsize] {3: Preprocess \& Detect} (9.8, -2.5);
+    \draw[ret] (9.8, -3.2) -- node[above, font=\scriptsize] {4: Cyclone ($\hat{y} \ge 0.50$)} (6.4, -3.2);
+    \draw[msg] (6.4, -4.0) -- node[above, font=\scriptsize] {5: Estimate $V_{\max}$ \& WMO} (9.8, -4.0);
+    \draw[ret] (9.8, -4.7) -- node[above, font=\scriptsize] {6: Wind (kt) + Tier} (6.4, -4.7);
+    \draw[msg] (6.4, -5.5) -- node[above, font=\scriptsize] {7: Save Analysis Log} (13.0, -5.5);
+    \draw[msg] (6.4, -6.3) -- node[above, font=\scriptsize] {8: WebSocket Siren Alert} (16.0, -6.3);
+    \draw[ret] (6.4, -7.1) -- node[above, font=\scriptsize] {9: Return JSON Telemetry} (3.2, -7.1);
+    \draw[ret] (3.2, -7.8) -- node[above, font=\scriptsize] {10: Render Map \& TTS} (0, -7.8);
+\end{tikzpicture}
+}
+\caption{Sequence Diagram for Real-Time Cyclone Analysis and Alert Dispatch}
+\label{fig:sequence_diagram}
+\end{figure}
+
+\subsection{Activity Diagram}
+The Activity Diagram in Figure~\ref{fig:activity_diagram} models the operational control flow and decision logic of CycloSafe from initial satellite frame ingestion to final citizen notification. The workflow commences with image upload, format validation, and tensor resizing to $224 \times 224$ pixels. At the primary decision node, the EfficientNetB0 classifier evaluates cyclonic probability; if the confidence falls below $0.50$, the system records a non-cyclonic observation and terminates without triggering alerts. Conversely, when a cyclone is detected, the flow proceeds to wind intensity regression and WMO threat categorization, followed by parallel execution branches that simultaneously update the interactive React Leaflet GIS map, generate English and Kannada audio advisories, and dispatch WebSocket siren commands before persisting the event log to MongoDB.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.82\textwidth}{!}{%
+\begin{tikzpicture}[
+    startstop/.style={circle, fill=black, minimum size=0.45cm},
+    endstop/.style={circle, draw=black, double, fill=black, minimum size=0.45cm},
+    act/.style={rectangle, rounded corners=5pt, draw=black!80, thick, fill=white, minimum width=4.8cm, minimum height=0.8cm, align=center, font=\small},
+    dec/.style={diamond, draw=black!80, thick, fill=white, aspect=2.2, align=center, font=\small},
+    bar/.style={rectangle, fill=white, minimum width=7.2cm, minimum height=0.12cm, inner sep=0pt},
+    flow/.style={-{Stealth[length=2.5mm]}, thick}
+]
+    \node[startstop] (start) at (0, 6.2) {};
+    \node[act] (a1) at (0, 6.4) {Upload \& Validate Satellite Image};
+    \node[act] (a2) at (0, 3.7) {Resize ($224 \times 224$) \& Normalize Tensor};
+    \node[act] (a3) at (0, 2.4) {Run EfficientNetB0 Cyclone Detection};
+    \node[dec] (d1) at (0, 0.7) {Cyclone\\($\hat{y} \ge 0.50$)?};
+
+    % No branch
+    \node[act] (noact) at (5.5, 0.7) {Log No-Cyclone Result};
+
+    % Yes branch
+    \node[act] (a4) at (0, -1.1) {Estimate Wind Speed ($V_{\max}$) \& WMO Tier};
+    \node[bar] (fork) at (0, -2.2) {};
+    \node[act, minimum width=3.4cm] (p1) at (-2.4, -3.4) {Update GIS Map\\\& Forecast Track};
+    \node[act, minimum width=3.4cm] (p2) at (2.4, -3.4) {Trigger TTS \&\\Lighthouse Siren};
+    \node[bar] (join) at (0, -4.6) {};
+    \node[act] (a5) at (0, -5.7) {Persist Telemetry Record to MongoDB};
+    \node[endstop] (end) at (0, -6.9) {};
+
+    % Flows
+    \draw[flow] (start) -- (a1);
+    \draw[flow] (a1) -- (a2);
+    \draw[flow] (a2) -- (a3);
+    \draw[flow] (a3) -- (d1);
+    \draw[flow] (d1) -- node[above, font=\scriptsize] {No} (noact);
+    \draw[flow] (noact) |- (end);
+    \draw[flow] (d1) -- node[right, font=\scriptsize] {Yes} (a4);
+    \draw[flow] (a4) -- (fork);
+    \draw[flow] (fork.south -| p1) -- (p1.north);
+    \draw[flow] (fork.south -| p2) -- (p2.north);
+    \draw[flow] (p1.south) -- (join.north -| p1);
+    \draw[flow] (p2.south) -- (join.north -| p2);
+    \draw[flow] (join) -- (a5);
+    \draw[flow] (a5) -- (end);
+\end{tikzpicture}
+}
+\caption{Activity Diagram of the CycloSafe Operational Workflow}
+\label{fig:activity_diagram}
+\end{figure}
+
+\section{Summary}
+This chapter presented the complete system design of the CycloSafe tropical cyclone monitoring and coastal safety platform. Section~3.1 detailed the iterative design process, architectural trade-offs, and five-stage mathematical pipeline covering image preprocessing, binary cyclone classification, continuous wind intensity regression, Bi-LSTM trajectory forecasting, and WMO three-tier categorization. Section~3.2 outlined the four-tier software architecture, hardware and software specifications, and five functional components connecting the FastAPI backend, TensorFlow models, MongoDB database, and React Leaflet user interface. Section~3.3 formalized the system's static structure and runtime behaviour through Use Case, Class, Sequence, and Activity diagrams. Together, these architectural blueprints and behavioural models establish a verified foundation for the implementation phase presented in Chapter~4.

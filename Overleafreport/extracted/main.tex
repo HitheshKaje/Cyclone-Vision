@@ -1,0 +1,249 @@
+\documentclass[12pt,a4paper,oneside]{memoir}
+%========================================Packages============================================
+\usepackage[ruled,linesnumbered]{algorithm2e}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{titlesec}
+\usepackage{microtype}  % Enables smooth hyphenation and eliminates ugly gaps
+\usepackage[colorlinks=true, linkcolor=black, citecolor=black, urlcolor=blue]{hyperref}
+
+\usepackage[left=1.25in, right=1in, top=0.75in, bottom=0.75in]{geometry}
+\usepackage{setspace}
+\usepackage[numbers]{natbib}
+\usepackage{pdfpages}
+\usepackage{multirow}
+\usepackage{makecell}
+\usepackage{titlesec}
+\usepackage{amsmath}
+\usepackage{xltabular}
+\usepackage{times}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{ragged2e}
+\usepackage{float}
+\usepackage{parskip}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{placeins}
+
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+
+\usetikzlibrary{shapes.geometric, arrows, arrows.meta, positioning, fit}
+
+\tikzstyle{block} = [rectangle, draw, fill=blue!20, 
+    text width=8em, text centered, rounded corners, minimum height=4em]
+\tikzstyle{line} = [draw, -latex']
+\setSpacing{1.25}
+\newcommand\tab[1][0.5cm]{\hspace*{#1}}
+%========================================VTU GUIDELINE for chapter section and subsection============================================
+\newcommand{\tit}{\fontsize{18}{22}\selectfont}
+\newcommand{\chapft}{\fontsize{16}{18}\selectfont}
+\newcommand{\secfnt}{\fontsize{16}{18}\selectfont}
+\newcommand{\ssecfnt}{\fontsize{14}{16}\selectfont}
+\newcommand{\sssecfnt}{\fontsize{12}{14}\selectfont}
+
+\titleformat{\chapter}[display]
+  {\normalfont\chapft\bfseries}{\chaptertitlename\ \thechapter}{20pt}{\tit\centering}
+
+\titleformat{\section}
+  {\normalfont\secfnt\bfseries}{\thesection}{1em}{\raggedright}
+
+\titleformat{\subsection}
+  {\normalfont\ssecfnt\bfseries}{\thesubsection}{1em}{\raggedright}
+
+\titleformat{\subsubsection}
+  {\normalfont\sssecfnt\bfseries}{\thesubsubsection}{1em}{\raggedright}
+
+\lstset{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2,
+    language=Python
+}
+
+\setsecheadstyle{\secfnt\bfseries\raggedright}
+\setsubsecheadstyle{\ssecfnt\bfseries\raggedright}
+\setsubsubsecheadstyle{\sssecfnt\bfseries\raggedright}
+\setlength{\beforechapskip}{0pt} 
+\setlength{\afterchapskip}{20pt} 
+\setcounter{tocdepth}{2}
+\setcounter{secnumdepth}{3}
+\setsecnumdepth{subsection}
+\tolerance=10000
+\hbadness=10000
+\emergencystretch=\maxdimen
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+%Do not change anything above it
+\begin{document}
+%======================================Front Pages=========================================================================
+
+% Single
+\includepdf{Cover.pdf}
+
+% =========================================================================
+% CERTIFICATE PAGE
+% =========================================================================
+\newpage
+\thispagestyle{empty}
+\begin{center}
+{\Large\bfseries\color{red!70!black} VIVEKANANDA COLLEGE OF ENGINEERING \& TECHNOLOGY}\\[0.1cm]
+{\footnotesize [A Unit of Vivekananda Vidyavardhaka Sangha, Puttur (R)]}\\[0.1cm]
+{\footnotesize\color{blue!70!black} Affiliated to Visvesvaraya Technological University and Approved by AICTE New Delhi \& Govt. of Karnataka}\\[0.1cm]
+{\small Nehru Nagara, Puttur -- 574 203, DK, Karnataka, India}\\[0.5cm]
+{\bfseries\color{blue!60!black} DEPARTMENT OF MASTER OF COMPUTER APPLICATIONS}\\[0.25cm]
+\includegraphics[width=2.8cm,keepaspectratio]{images/vcet_logo.png}\\[0.25cm]
+{\LARGE\bfseries CERTIFICATE}\\[0.35cm]
+\end{center}
+
+\noindent\hspace{1.2em}Certified that the project work entitled {\bfseries\color{red!70!black} ``CycloSafe: AI-Based Tropical Cyclone Monitoring for Coastal Safety''} is carried out by {\bfseries\color{violet!70!black} Hithesh K} bearing USN {\bfseries\color{violet!70!black} 4VP25MC014}, a bonafide student of {\bfseries\color{red!70!black} Vivekananda College of Engineering \& Technology}, in partial fulfillment for the award of {\bfseries\color{blue!60!black} Master of Computer Applications (MCA)} of the {\bfseries\color{red!70!black} Visvesvaraya Technological University, Belagavi} during the year 2026 -- 27. It is certified that all corrections/suggestions indicated for Internal Assessment have been incorporated in the report deposited in the departmental library.\\[0.2cm]
+\noindent\hspace{1.2em}The project report has been approved as it satisfies the academic requirements in respect of Project work prescribed for the said Degree.\\[0.9cm]
+
+\noindent
+\begin{minipage}[t]{0.30\textwidth}
+\rule{\linewidth}{0.5pt}\\[0.15cm]
+\textbf{Signature of the Guide}\\
+\textbf{Prof. Anil Kumar K}\\
+\textbf{Assistant Professor}\\
+\textbf{VCET, Puttur}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.31\textwidth}
+\rule{\linewidth}{0.5pt}\\[0.15cm]
+\textbf{Signature of the HOD}\\
+\textbf{Dr. Jothimani K}\\
+\textbf{Director - Dept. of MCA}\\
+\textbf{VCET, Puttur}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.34\textwidth}
+\rule{\linewidth}{0.5pt}\\[0.15cm]
+\textbf{Signature of the Principal}\\
+\textbf{Dr. Purushothama Chippar}\\
+\textbf{Principal}\\
+\textbf{VCET, Puttur}
+\end{minipage}\\[0.85cm]
+
+\begin{center}
+{\bfseries\underline{EXTERNAL VIVA}}\\[0.3cm]
+\end{center}
+\noindent Name of the Examiners \hfill Signature with date\hspace{1.2cm}\\[0.3cm]
+\noindent 1............................................. \hfill ....................................\\[0.25cm]
+\noindent 2............................................. \hfill ....................................
+
+% =========================================================================
+% DECLARATION PAGE
+% =========================================================================
+\newpage
+\thispagestyle{empty}
+\begin{center}
+{\LARGE\bfseries DECLARATION}\\[1.2cm]
+\end{center}
+
+\noindent \textbf{I,} {\bfseries\color{violet!70!black} Hithesh K (4VP25MC014)} student of third semester of Master of Computer Applications (MCA), {\bfseries\color{cyan!70!blue} Vivekananda College of Engineering \& Technology}, Puttur, hereby declare that the project work entitled {\bfseries\color{red!70!black} ``CycloSafe: AI-Based Tropical Cyclone Monitoring for Coastal Safety''} has been carried out and duly executed by me at VCET, Puttur, under the guidance of {\bfseries\color{red!70!black} Prof. Anil Kumar K}, Assistant Professor, Department of Master of Computer Applications, Vivekananda College of Engineering \& Technology, Puttur, and submitted in partial fulfillment of the requirements for the award of degree in {\bfseries\color{blue!60!black} Master of Computer Applications (MCA)} by {\bfseries\color{red!70!black} Visvesvaraya Technological University}, Belagavi during the academic year 2026 -- 27.\\[2.2cm]
+
+\noindent
+\begin{minipage}[t]{0.38\textwidth}
+Date:\\[0.3cm]
+Place: VCET, Puttur.
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.55\textwidth}
+\centering
+\textbf{Hithesh K \hfill 4VP25MC014}\\[0.3cm]
+\textbf{III SEMESTER MCA}\\[0.3cm]
+\textbf{VCET, Puttur.}
+\end{minipage}
+
+% =========================================================================
+% ACKNOWLEDGEMENT PAGE
+% =========================================================================
+\newpage
+\thispagestyle{empty}
+\begin{center}
+{\LARGE\bfseries ACKNOWLEDGEMENT}\\[1.0cm]
+\end{center}
+
+\noindent I take this opportunity to express my deep heartfelt gratitude to all those people who have helped me in the successful completion of the project.\\[0.5cm]
+
+\noindent First and foremost, I would like to express my sincere gratitude towards my guide \textbf{Prof. Anil Kumar K, Assistant Professor} for providing excellent guidance, encouragement and inspiration throughout the project work. Without his invaluable guidance, this work would never have been a successful one.\\[0.5cm]
+
+\noindent I would like to express my sincere gratitude to our Director of the Department of Master of Computer Applications (MCA), \textbf{Dr. Jothimani K} for her guidance and inspiration.\\[0.5cm]
+
+\noindent I have great pleasure in expressing my profound gratitude to our respected Principal \textbf{Dr. Purushothama Chippar} for his constant support and encouragement.\\[0.5cm]
+
+\noindent I would like to thank our Management for providing all the facilities and a proper environment to work in the college campus.\\[0.5cm]
+
+\noindent I am thankful to all the teaching and non-teaching staff members of Master of Computer Applications (MCA) Department for their help and needed support rendered throughout the project.
+
+\newpage
+\input{abstract}
+\pagestyle{plain}
+% \pagenumbering{none}
+\frontmatter
+\pagenumbering{roman}
+\renewcommand{\contentsname}{Table of Contents}
+\tableofcontents
+\newpage
+\listoffigures
+\newpage
+\listoftables 
+\mainmatter 
+\pagenumbering{arabic}
+%======================================Header and Footer========================
+\pagestyle{myheadings}
+\makeheadrule{myheadings}{\textwidth}{0.4pt}
+\makefootrule{myheadings}{\textwidth}{0.4pt}{\footruleskip}
+\makeoddhead{myheadings}{\small{ CycloSafe: AI-Based Tropical Cyclone Monitoring for Coastal Safety}}{\small{\leftmark}}{\small{2026-27}} % Chnage Title and Academic Year
+\makeoddfoot{myheadings}{\small{Department of Master of Computer Applications (MCA), VCET, Puttur}}{}{\small Page {\thepage}}
+%======================================Chapter Starts========================
+
+%\chapter{Introduction}
+%\input{Chapters/chapter1}
+\chapter{Literature Review}
+\input{Chapters/chapter2}
+%\chapter{Design Phase}
+%\input{Chapters/chapter3}
+%\chapter{Implementation}
+%\input{Chapters/chapter4}
+\chapter{ Results and Discussion}
+\input{Chapters/chapter5}
+%\chapter{Conclusion}
+%\input{Chapters/chapter6}
+
+%\chapter{Future Work}
+%\input{Chapters/chapter7}
+
+
+
+\newpage 
+%======================================Chapter Ends========================
+
+\renewcommand{\bibname}{References}
+\renewcommand{\refname}{References}
+
+\bibliographystyle{unsrtnat}
+\bibliography{reference}
+
+
+\end{document}

@@ -1,0 +1,9 @@
+\pagestyle{empty}
+\pagenumbering{gobble}
+% Do not change anything above here
+\chapter*{ABSTRACT}
+Tropical cyclone monitoring is essential for protecting coastal communities, supporting disaster preparedness, and reducing the impact of severe weather events. Manual satellite interpretation and fragmented warning tools often delay timely risk assessment, highlighting the need for an integrated monitoring platform. This project presents CycloSafe, an AI-based tropical cyclone monitoring and coastal safety system combining deep learning, geospatial visualization, and real-time early warning. A fine-tuned EfficientNetB0 classifier detects cyclonic cloud patterns from satellite imagery with 84.75\% accuracy and 94\% precision, filtered by an OpenCV domain validation gate. For confirmed cyclones, an EfficientNetB0 regression model trained with Huber loss estimates maximum sustained wind speed with a Mean Absolute Error of 10.76 knots and maps severity to World Meteorological Organization threat tiers, while a Bidirectional LSTM forecasts 24-to-120-hour storm trajectories on NOAA IBTrACS data. Built using Python, TensorFlow/Keras, FastAPI, MongoDB, React.js, and React Leaflet, CycloSafe integrates interactive historical storm tracking, bilingual English and Kannada text-to-speech advisories, offline PWA support, and WebSocket-triggered lighthouse sirens to enhance coastal awareness and preparedness.
+
+\vspace{0.2cm}
+
+\noindent\textbf{Keywords:} Tropical Cyclone Monitoring, Coastal Safety, EfficientNetB0, Intensity Estimation, Bidirectional LSTM, Early Warning System.
