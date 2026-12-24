@@ -33,7 +33,7 @@ class LighthouseCommand {
 /// WebSocket client managing communication between Digital Lighthouse and FastAPI.
 class LighthouseWebSocketClient {
   LighthouseWebSocketClient({
-    this.serverUrl = 'ws://172.16.14.60:8001/ws/lighthouse',
+    this.serverUrl = 'ws://192.168.1.6:8001/ws/lighthouse',
     this.deviceId = 'LIGHTHOUSE_001',
     this.onConnectionChanged,
     this.onCommand,

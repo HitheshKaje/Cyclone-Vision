@@ -14,7 +14,7 @@ enum LighthouseStatus {
 /// Central controller managing Digital Lighthouse state, audio actuation, and WebSocket synchronization.
 class LighthouseController extends ChangeNotifier {
   LighthouseController({
-    String initialServerUrl = 'ws://172.16.14.60:8001/ws/lighthouse',
+    String initialServerUrl = 'ws://192.168.1.6:8001/ws/lighthouse',
     String deviceId = 'LIGHTHOUSE_001',
     bool autoConnect = true,
     AudioPlayer? player,
