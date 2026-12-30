@@ -139,7 +139,7 @@ const Header = ({ toggleSidebar, isDarkMode, toggleDarkMode, onLogout, adminUser
               type: 'emergency',
               priority: 'urgent',
               title: adv.title || '🚨 Harbor Siren Sounding Alarm',
-              message: adv.fishermen_directive || adv.message || 'IMD Emergency Gale Warning: Strict ban on all fishing vessels.',
+              message: adv.fishermen_directive || adv.message || 'Emergency Cyclone Warning: Stay safe and avoid going to sea.',
               time: 'Live Emergency',
               actionType: 'siren'
             });

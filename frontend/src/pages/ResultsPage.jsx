@@ -242,7 +242,7 @@ const ResultsPage = ({
         : 'Satellite analysis confirmed clear coastal waters. Normal operations permitted.',
       fishermen_directive: isCyclone
         ? (level === 'RED'
-            ? `RED ALERT (${warningSignal || 'Signal 10'}): Strict ban on all fishing vessels in ${affectedRegion}. Vessels at sea must return to harbor immediately.`
+            ? `RED ALERT: Severe cyclone warning in ${affectedRegion}. Stay safe indoors and avoid going to sea.`
             : `CAUTION (${warningSignal || 'Signal 08'}): Coastal fishermen in ${affectedRegion} advised to exercise caution and stay near port.`)
         : 'Regular fishing operations permitted. Check standard harbor flags.',
       lat: displayLat,

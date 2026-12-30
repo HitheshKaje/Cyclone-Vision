@@ -133,7 +133,9 @@ const CitizenHome = ({ onNavigate }) => {
                   {(/[0-9a-f]{8}-[0-9a-f]{4}/i.test(advisory.cyclone_name || '')) ? `Cyclone Severe Storm (System-${(advisory.cyclone_name.match(/[0-9a-f]{6}/i) || ['ALERT'])[0].toUpperCase()})` : advisory.cyclone_name} {advisory.wind_speed_kmh ? `(${Math.round(advisory.wind_speed_kmh)} km/h)` : ''}
                 </h2>
                 <p className="text-xs sm:text-sm font-bold text-red-700 dark:text-red-300 mt-1">
-                  {advisory.fishermen_directive || advisory.message || 'Boats at sea must return to harbor immediately.'}
+                  {i18n.language === 'kn'
+                    ? 'ತೀವ್ರ ಚಂಡಮಾರುತ ಎಚ್ಚರಿಕೆ: ಮನೆಯೊಳಗೆ ಸುರಕ್ಷಿತವಾಗಿರಿ ಮತ್ತು ಕರಾವಳಿ ಪ್ರದೇಶಗಳಿಂದ ದೂರವಿರಿ.'
+                    : 'Severe cyclone warning. Stay safe indoors and avoid coastal areas.'}
                 </p>
               </div>
             </div>

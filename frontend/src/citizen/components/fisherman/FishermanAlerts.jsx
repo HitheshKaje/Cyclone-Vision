@@ -174,7 +174,9 @@ const FishermanAlerts = ({ alerts = [], selectedPort, onBack }) => {
                         </span>
                       </div>
                       <h3 className="text-sm font-black text-slate-900 dark:text-white mt-1 leading-snug">
-                        {alert.title || alert.message || 'Coastal Weather Advisory'}
+                        {style.badgeLabel === 'DANGER'
+                          ? 'DANGER! Avoid Going to Sea'
+                          : (alert.title || alert.message || 'Coastal Weather Advisory')}
                       </h3>
                     </div>
                   </div>
@@ -190,23 +192,6 @@ const FishermanAlerts = ({ alerts = [], selectedPort, onBack }) => {
                       <span className="hidden xs:inline">Mark read</span>
                     </button>
                   )}
-                </div>
-
-                {/* Explanation */}
-                {alert.explanation && (
-                  <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 mt-2.5 leading-relaxed">
-                    {alert.explanation}
-                  </p>
-                )}
-
-                {/* Recommended Action */}
-                <div className="mt-3 p-3 rounded-2xl bg-white/80 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-0.5">
-                    Recommended Action
-                  </span>
-                  <p className="text-xs font-bold text-slate-900 dark:text-slate-100">
-                    {alert.recommended_action || alert.directive || 'Follow local harbor master instructions and monitor signal flags.'}
-                  </p>
                 </div>
 
                 {/* Footer Metadata */}

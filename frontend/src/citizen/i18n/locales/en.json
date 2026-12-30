@@ -1,10 +1,10 @@
 {
   "app": {
     "title": "CycloSafe",
-    "subtitle": "Citizen & Fisherman Coastal Safety Portal",
+    "subtitle": "Citizen Coastal Safety Portal",
     "badge": "Coastal Alert System",
     "switch_to_admin": "Admin View",
-    "switch_to_citizen": "Citizen & Fisherman Safety Portal",
+    "switch_to_citizen": "Citizen Safety Portal",
     "lighthouse": "Lighthouse",
     "admin_view": "Admin View"
   },

@@ -111,31 +111,16 @@ const FishingSafetyCard = ({
             </h2>
           </div>
         </div>
-      </div>
-
-      {/* Explanation Text */}
-      <p className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 mt-3 leading-relaxed">
-        {explanation || current.defaultExplanation}
-      </p>
-
-      {/* Recommended Action Card */}
-      <div className="mt-3.5 p-3 rounded-2xl bg-white/90 dark:bg-[#0f172a]/90 border border-slate-200/80 dark:border-slate-800 shadow-2xs">
-        <div className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center justify-between">
-          <span>{t('fisherman.recommended_action', 'Recommended Action')}</span>
-          {onViewAlerts && (
-            <button
-              type="button"
-              onClick={onViewAlerts}
-              className="text-sky-600 dark:text-sky-400 hover:underline flex items-center gap-1 font-bold cursor-pointer"
-            >
-              <span>{t('fisherman.check_alerts', 'View Details')}</span>
-              <ExternalLink size={10} />
-            </button>
-          )}
-        </div>
-        <p className="text-xs font-bold text-slate-900 dark:text-slate-100 mt-1">
-          {recommendedAction || current.defaultAction}
-        </p>
+        {onViewAlerts && (
+          <button
+            type="button"
+            onClick={onViewAlerts}
+            className="text-xs text-sky-600 dark:text-sky-400 hover:underline flex items-center gap-1 font-bold cursor-pointer shrink-0"
+          >
+            <span>{t('fisherman.check_alerts', 'View Details')}</span>
+            <ExternalLink size={12} />
+          </button>
+        )}
       </div>
 
       {/* Metadata Footer: Source & Timestamp */}
